@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Cooperativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════════ */
+:root {
+  --bg:       #08090f;
+  --bg1:      #0e1018;
+  --bg2:      #12141f;
+  --bg3:      #181b2a;
+  --surface:  #1c1f30;
+  --surface2: #222538;
+  --border:   #252840;
+  --border2:  #303558;
+
+  --gold:     #d4a843;
+  --gold2:    #f0c96a;
+  --gold3:    #b8902e;
+  --gold-glow:rgba(212,168,67,.18);
+  --gold-dim: rgba(212,168,67,.09);
+
+  --green:    #34d399;
+  --green-dim:rgba(52,211,153,.1);
+  --red:      #f87171;
+  --red-dim:  rgba(248,113,113,.1);
+  --blue:     #60a5fa;
+  --blue-dim: rgba(96,165,250,.1);
+  --amber:    #fb923c;
+  --amber-dim:rgba(251,146,60,.1);
+  --violet:   #a78bfa;
+
+  --text:     #eef0f8;
+  --text2:    #8b90b8;
+  --text3:    #555a7a;
+  --text4:    #363a58;
+
+  --r:    14px;
+  --r2:   9px;
+  --r3:   6px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,.4);
+  --shadow:    0 8px 32px rgba(0,0,0,.5);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.6);
+
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --t1: .15s;
+  --t2: .25s;
+  --t3: .4s;
+
+  --font-d: 'Cormorant Garamond', Georgia, serif;
+  --font-b: 'Outfit', system-ui, sans-serif;
+  --font-m: 'JetBrains Mono', monospace;
+
+  --sidebar-w: 248px;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-b);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; border: none; font-family: inherit; background: none; }
+input, select, textarea { font-family: inherit; font-size: inherit; }
+img { max-width: 100%; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ══════════════════════════════════════════════════
+   LOADING SCREEN
+══════════════════════════════════════════════════ */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 28px;
+  z-index: 9999;
+  transition: opacity .6s var(--ease), visibility .6s;
+}
+#loading.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.ld-icon {
+  width: 64px; height: 64px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,168,67,.3);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+  animation: ld-pulse 2s ease infinite;
+}
+@keyframes ld-pulse {
+  0%,100% { box-shadow: 0 0 0 0 var(--gold-glow); }
+  50%      { box-shadow: 0 0 0 16px transparent; }
+}
+.ld-name {
+  font-family: var(--font-d);
+  font-size: 2rem; font-weight: 700;
+  color: var(--gold); letter-spacing: .02em;
+}
+.ld-bar {
+  width: 180px; height: 2px;
+  background: var(--border);
+  border-radius: 2px; overflow: hidden;
+}
+.ld-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold3), var(--gold2));
+  border-radius: 2px;
+  animation: ld-fill 1.6s var(--ease) forwards;
+}
+@keyframes ld-fill { from { width: 0; } to { width: 100%; } }
+.ld-msg { font-size: .78rem; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; }
+
+/* ══════════════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════════════ */
+#login-page {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.login-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 60%, rgba(212,168,67,.07), transparent),
+    radial-gradient(ellipse 50% 60% at 85% 30%, rgba(96,165,250,.05), transparent),
+    var(--bg);
+}
+/* Subtle grid */
+.login-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: .25;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+}
+.login-card {
+  position: relative; z-index: 1;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 44px 48px;
+  width: 100%; max-width: 420px;
+  box-shadow: var(--shadow-lg), 0 0 60px rgba(212,168,67,.06);
+  animation: card-in .5s var(--spring);
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(20px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.login-brand { text-align: center; margin-bottom: 36px; }
+.login-logo {
+  width: 68px; height: 68px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,168,67,.35);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px;
+  font-size: 1.9rem;
+  box-shadow: 0 0 30px rgba(212,168,67,.12);
+}
+.login-img {
+  display: none; width: 68px; height: 68px;
+  object-fit: contain; border-radius: 14px;
+  margin: 0 auto 14px;
+  border: 1px solid var(--border2);
+}
+.login-title {
+  font-family: var(--font-d);
+  font-size: 1.65rem; font-weight: 700;
+  color: var(--gold); line-height: 1.2;
+  letter-spacing: .01em;
+}
+.login-sub { color: var(--text3); font-size: .82rem; margin-top: 4px; }
+
+/* Input groups */
+.inp-group { margin-bottom: 16px; }
+.inp-label {
+  display: block; margin-bottom: 6px;
+  color: var(--text2); font-size: .72rem;
+  font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.inp-wrap { position: relative; }
+.inp-icon {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  color: var(--text3); font-size: .85rem; pointer-events: none;
+}
+.inp {
+  width: 100%; padding: 11px 14px 11px 38px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  color: var(--text); font-size: .92rem;
+  transition: border-color var(--t1) var(--ease), box-shadow var(--t1) var(--ease), background var(--t1);
+  outline: none;
+}
+.inp:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212,168,67,.14);
+  background: var(--surface2);
+}
+.inp::placeholder { color: var(--text4); }
+.inp-bare {
+  padding-left: 14px;
+}
+.inp-bare + .inp-icon { display: none; }
+.login-err {
+  background: var(--red-dim);
+  border: 1px solid rgba(248,113,113,.25);
+  border-radius: var(--r2);
+  padding: 10px 14px;
+  color: var(--red); font-size: .82rem;
+  margin-top: 12px; display: none;
+  animation: shake .3s var(--ease);
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25%      { transform: translateX(-4px); }
+  75%      { transform: translateX(4px); }
+}
+
+/* ══════════════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 7px; padding: 9px 18px;
+  border-radius: var(--r2);
+  font-size: .855rem; font-weight: 600;
+  transition: all var(--t1) var(--ease);
+  white-space: nowrap; cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: white;
+  opacity: 0;
+  transition: opacity var(--t1);
+}
+.btn:active::after { opacity: .08; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold3));
+  color: #08090f;
+  box-shadow: 0 2px 12px rgba(212,168,67,.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(212,168,67,.4); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary.full { width: 100%; padding: 13px; font-size: .95rem; }
+.btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text);
+}
+.btn-secondary:hover { background: var(--surface2); border-color: var(--border2); }
+.btn-success { background: var(--green-dim); border: 1px solid rgba(52,211,153,.3); color: var(--green); }
+.btn-success:hover { background: var(--green); color: #08090f; }
+.btn-danger  { background: var(--red-dim);   border: 1px solid rgba(248,113,113,.25); color: var(--red); }
+.btn-danger:hover  { background: var(--red);  color: #fff; }
+.btn-ghost   { color: var(--text2); }
+.btn-ghost:hover { color: var(--text); background: var(--surface); border-radius: var(--r2); }
+.btn-sm  { padding: 5px 11px; font-size: .78rem; border-radius: 7px; }
+.btn-xs  { padding: 3px 8px;  font-size: .72rem; border-radius: 5px; }
+.btn-icon { padding: 7px; border-radius: var(--r2); }
+
+/* Spinner inside button */
+.btn .spin { width: 14px; height: 14px; border-width: 2px; }
+
+/* ══════════════════════════════════════════════════
+   APP LAYOUT
+══════════════════════════════════════════════════ */
+#app { display: none; min-height: 100vh; }
+#app.show { display: flex; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0;
+  z-index: 200;
+  transition: transform var(--t3) var(--ease);
+}
+.sb-header {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.sb-logo-box {
+  width: 34px; height: 34px; flex-shrink: 0;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,168,67,.3);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.sb-coop-name {
+  font-family: var(--font-d);
+  font-size: .95rem; font-weight: 700;
+  color: var(--gold); line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sb-coop-role { font-size: .65rem; color: var(--text3); letter-spacing: .05em; }
+
+.sb-nav { flex: 1; padding: 10px 0; overflow-y: auto; }
+.sb-section {
+  padding: 10px 18px 3px;
+  font-size: .62rem; font-weight: 700;
+  color: var(--text4); letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 18px;
+  color: var(--text2);
+  font-size: .84rem; font-weight: 500;
+  cursor: pointer;
+  transition: all var(--t1) var(--ease);
+  border-left: 2px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+.nav-item.active {
+  color: var(--gold);
+  background: var(--gold-dim);
+  border-left-color: var(--gold);
+}
+.nav-icon { font-size: .95rem; width: 19px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--red); color: #fff;
+  font-size: .6rem; font-weight: 700;
+  padding: 1px 5px; border-radius: 8px;
+}
+
+.sb-footer {
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+.sb-user {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.sb-avatar {
+  width: 32px; height: 32px; flex-shrink: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .78rem; font-weight: 700; color: var(--gold);
+}
+.sb-uname  { font-size: .84rem; font-weight: 600; }
+.sb-urole  { font-size: .68rem; color: var(--text3); }
+.btn-logout {
+  width: 100%; padding: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  color: var(--text3); font-size: .78rem;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all var(--t1);
+  cursor: pointer; font-family: var(--font-b);
+}
+.btn-logout:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+/* ─── MAIN ─── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1; min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  height: 54px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 14px;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-title { font-size: .95rem; font-weight: 600; flex: 1; color: var(--text); }
+.topbar-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,168,67,.25);
+  border-radius: 20px;
+  font-size: .7rem; color: var(--gold); font-weight: 600;
+}
+.btn-mobile-menu {
+  display: none; padding: 7px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 1.1rem;
+  cursor: pointer; align-items: center; justify-content: center;
+}
+.page-wrap { padding: 24px; flex: 1; }
+
+/* ══════════════════════════════════════════════════
+   PAGES
+══════════════════════════════════════════════════ */
+.page { display: none; }
+.page.active {
+  display: block;
+  animation: page-in .22s var(--ease);
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.page-title {
+  font-family: var(--font-d);
+  font-size: 1.65rem; font-weight: 700; line-height: 1.2;
+  color: var(--text); letter-spacing: .01em;
+}
+.page-sub { color: var(--text3); font-size: .82rem; margin-top: 3px; }
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ══════════════════════════════════════════════════
+   STAT CARDS
+══════════════════════════════════════════════════ */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px; margin-bottom: 22px;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 20px;
+  position: relative; overflow: hidden;
+  cursor: default;
+  transition: border-color var(--t1), transform var(--t1);
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.stat-card::before {
+  content: '';
+  position: absolute; top: -20px; right: -20px;
+  width: 70px; height: 70px; border-radius: 50%;
+  background: var(--sc-color, var(--gold-glow));
+  opacity: .7;
+}
+.stat-icon { position: absolute; right: 16px; top: 14px; font-size: 1.2rem; opacity: .4; }
+.stat-label { font-size: .7rem; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 7px; }
+.stat-value { font-family: var(--font-m); font-size: 1.5rem; font-weight: 500; color: var(--text); line-height: 1; }
+.stat-meta  { font-size: .72rem; color: var(--text3); margin-top: 5px; }
+
+.sc-gold   { --sc-color: rgba(212,168,67,.15); }
+.sc-green  { --sc-color: rgba(52,211,153,.12); }
+.sc-red    { --sc-color: rgba(248,113,113,.12); }
+.sc-blue   { --sc-color: rgba(96,165,250,.1); }
+.sc-violet { --sc-color: rgba(167,139,250,.1); }
+.sc-amber  { --sc-color: rgba(251,146,60,.1); }
+
+/* ══════════════════════════════════════════════════
+   CARDS
+══════════════════════════════════════════════════ */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-icon { font-size: .95rem; opacity: .7; }
+.card-title { font-weight: 600; font-size: .92rem; flex: 1; }
+.card-actions { display: flex; align-items: center; gap: 6px; }
+.card-body { padding: 18px 20px; }
+.card-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Grid helpers */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.g-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.gap-y { display: flex; flex-direction: column; gap: 14px; }
+
+/* ══════════════════════════════════════════════════
+   TABLES
+══════════════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  padding: 9px 14px; text-align: left;
+  font-size: .68rem; font-weight: 700;
+  color: var(--text3); text-transform: uppercase; letter-spacing: .08em;
+  white-space: nowrap;
+}
+td { padding: 10px 14px; border-bottom: 1px solid rgba(37,40,64,.6); color: var(--text2); }
+tbody tr { transition: background var(--t1); }
+tbody tr:hover td { background: rgba(255,255,255,.02); color: var(--text); }
+tbody tr:last-child td { border-bottom: none; }
+.mono { font-family: var(--font-m); font-size: .8rem; }
+
+/* ══════════════════════════════════════════════════
+   BADGES
+══════════════════════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: .68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.b-green  { background: var(--green-dim);  color: var(--green); }
+.b-red    { background: var(--red-dim);    color: var(--red); }
+.b-gold   { background: var(--gold-dim);   color: var(--gold); }
+.b-blue   { background: var(--blue-dim);   color: var(--blue); }
+.b-gray   { background: var(--surface2);   color: var(--text3); }
+.b-amber  { background: var(--amber-dim);  color: var(--amber); }
+.b-violet { background: rgba(167,139,250,.1); color: var(--violet); }
+
+/* ══════════════════════════════════════════════════
+   FORMS
+══════════════════════════════════════════════════ */
+.form-group { margin-bottom: 15px; }
+.form-label {
+  display: block; margin-bottom: 5px;
+  color: var(--text2); font-size: .72rem;
+  font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 10px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  color: var(--text); font-size: .88rem;
+  outline: none;
+  transition: border-color var(--t1), box-shadow var(--t1), background var(--t1);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212,168,67,.12);
+  background: var(--surface2);
+}
+.form-input::placeholder { color: var(--text4); }
+.form-select {
+  appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555a7a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 34px;
+}
+.form-textarea { resize: vertical; min-height: 78px; }
+.form-hint { font-size: .71rem; color: var(--text3); margin-top: 4px; }
+.form-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.form-divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* ══════════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════════ */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.65);
+  backdrop-filter: blur(5px);
+  z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--t2), visibility var(--t2);
+}
+.overlay.open { opacity: 1; visibility: visible; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  width: 100%; max-width: 540px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  transform: scale(.94) translateY(10px);
+  transition: transform var(--t2) var(--spring);
+}
+.overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-lg { max-width: 740px; }
+.modal-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  position: sticky; top: 0; background: var(--bg2); z-index: 1;
+}
+.modal-title { font-weight: 700; font-size: .97rem; flex: 1; }
+.modal-close {
+  width: 28px; height: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px; color: var(--text2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .85rem;
+  transition: all var(--t1); cursor: pointer;
+}
+.modal-close:hover { background: var(--red-dim); border-color: rgba(248,113,113,.3); color: var(--red); }
+.modal-body   { padding: 20px 22px; }
+.modal-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px;
+  position: sticky; bottom: 0; background: var(--bg2);
+}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+.toast-container {
+  position: fixed; bottom: 20px; right: 20px;
+  z-index: 9990;
+  display: flex; flex-direction: column; gap: 7px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 11px 15px;
+  display: flex; align-items: center; gap: 9px;
+  font-size: .84rem; font-weight: 500;
+  box-shadow: var(--shadow);
+  min-width: 260px; max-width: 380px;
+  pointer-events: all;
+  animation: toast-in .3s var(--spring);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.toast.fadeout { animation: toast-out .3s var(--ease) forwards; }
+@keyframes toast-out {
+  to { opacity: 0; transform: translateX(16px); }
+}
+.toast.success { border-color: rgba(52,211,153,.3); }
+.toast.error   { border-color: rgba(248,113,113,.3); }
+.toast.info    { border-color: rgba(96,165,250,.25); }
+.toast-icon    { font-size: .95rem; flex-shrink: 0; }
+.toast-msg     { flex: 1; line-height: 1.4; }
+.toast-close   { color: var(--text3); cursor: pointer; padding: 2px; flex-shrink: 0; font-size: .85rem; }
+.toast-close:hover { color: var(--text); }
+
+/* ══════════════════════════════════════════════════
+   MISC COMPONENTS
+══════════════════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+.alert {
+  padding: 11px 15px; border-radius: var(--r2);
+  font-size: .84rem; margin-bottom: 14px;
+  display: flex; align-items: flex-start; gap: 9px; line-height: 1.5;
+}
+.alert-info   { background: var(--blue-dim);  border: 1px solid rgba(96,165,250,.2);   color: var(--blue); }
+.alert-warn   { background: var(--amber-dim); border: 1px solid rgba(251,146,60,.25);  color: var(--amber); }
+.alert-success{ background: var(--green-dim); border: 1px solid rgba(52,211,153,.2);   color: var(--green); }
+.alert-danger { background: var(--red-dim);   border: 1px solid rgba(248,113,113,.2);  color: var(--red); }
+
+.empty-state {
+  text-align: center; padding: 48px 20px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 10px; opacity: .3; }
+.empty-text { font-size: .86rem; }
+
+.spin {
+  width: 18px; height: 18px; display: inline-block;
+  border: 2px solid var(--border2);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin .55s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.progress-bar {
+  height: 5px; background: var(--surface2);
+  border-radius: 3px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--gold3), var(--gold2));
+  transition: width .4s var(--ease);
+}
+
+/* Toggle */
+.toggle { position: relative; width: 40px; height: 21px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 21px; cursor: pointer; transition: all .25s;
+}
+.toggle-track::before {
+  content: ''; position: absolute;
+  width: 15px; height: 15px; left: 2px; top: 2px;
+  background: var(--text3); border-radius: 50%;
+  transition: all .25s;
+}
+.toggle input:checked + .toggle-track { background: rgba(52,211,153,.15); border-color: rgba(52,211,153,.4); }
+.toggle input:checked + .toggle-track::before { transform: translateX(19px); background: var(--green); }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 3px;
+  background: var(--surface); border-radius: 10px;
+  padding: 3px; margin-bottom: 18px;
+  width: fit-content; flex-wrap: wrap;
+}
+.tab {
+  padding: 6px 14px; border-radius: 8px;
+  font-size: .82rem; font-weight: 500;
+  color: var(--text3); cursor: pointer;
+  transition: all var(--t1);
+}
+.tab.active { background: var(--gold); color: #08090f; }
+.tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,.04); }
+
+/* Search */
+.search-wrap { position: relative; }
+.search-wrap input {
+  padding: 7px 12px 7px 32px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-size: .82rem; outline: none; width: 210px;
+  transition: all var(--t1);
+}
+.search-wrap input:focus { width: 260px; border-color: var(--gold); }
+.search-wrap::before {
+  content: '⌕'; position: absolute; left: 9px;
+  top: 50%; transform: translateY(-50%);
+  color: var(--text3); font-size: .95rem; pointer-events: none;
+}
+
+/* Config rows */
+.cfg-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 16px; overflow: hidden; }
+.cfg-section-title { padding: 12px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: .88rem; color: var(--gold); }
+.cfg-row {
+  display: flex; align-items: center; padding: 13px 18px;
+  border-bottom: 1px solid var(--border); gap: 14px;
+}
+.cfg-row:last-child { border-bottom: none; }
+.cfg-label { flex: 1; font-size: .86rem; }
+.cfg-desc  { font-size: .72rem; color: var(--text3); margin-top: 2px; }
+
+/* Global metric card */
+.gmc { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; text-align: center; transition: border-color var(--t1), transform var(--t1); }
+.gmc:hover { border-color: var(--border2); transform: translateY(-1px); }
+.gmc-val { font-family: var(--font-d); font-size: 2rem; font-weight: 700; color: var(--gold); line-height: 1; }
+.gmc-lbl { color: var(--text3); font-size: .75rem; margin-top: 6px; }
+
+/* Investment card */
+.inv-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; transition: border-color var(--t1), transform var(--t1); }
+.inv-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+
+/* Balance hero */
+.balance-hero {
+  background: var(--bg2);
+  border-radius: var(--r);
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 22px;
+  position: relative; overflow: hidden;
+}
+.balance-hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 80% at 50% 0%, var(--accent, rgba(52,211,153,.06)), transparent);
+}
+.balance-hero-label { font-size: .7rem; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.balance-hero-val {
+  font-family: var(--font-d);
+  font-size: 3rem; font-weight: 700; line-height: 1;
+}
+.balance-hero-formula { font-size: .72rem; color: var(--text3); margin-top: 8px; }
+
+/* Loan progress bar */
+.loan-progress { margin: 8px 0; }
+.loan-progress-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.loan-progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--green), var(--green)); }
+
+/* Quick action grid */
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick-btn {
+  padding: 12px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--r2);
+  color: var(--text2); font-size: .82rem; font-weight: 500;
+  text-align: center; cursor: pointer;
+  transition: all var(--t1); display: flex;
+  align-items: center; justify-content: center; gap: 7px;
+}
+.quick-btn:hover { background: var(--surface2); border-color: var(--border2); color: var(--text); transform: translateY(-1px); }
+.quick-btn:active { transform: translateY(0); }
+
+/* ══════════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .form-row, .form-row3 { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .btn-mobile-menu { display: flex; }
+  .sidebar { transform: translateX(-100%); box-shadow: 4px 0 30px rgba(0,0,0,.5); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .page-wrap { padding: 16px; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING ══════════════════════════════════════ -->
+<div id="loading">
+  <div class="ld-icon" id="ld-icon">🏛️</div>
+  <div class="ld-name" id="ld-name">Cooperativa</div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+  <div class="ld-msg">Iniciando sistema...</div>
+</div>
+
+<!-- ══ TOASTS ════════════════════════════════════════ -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- ══ LOGIN ════════════════════════════════════════ -->
+<div id="login-page" style="display:none">
+  <div class="login-bg"></div>
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo" id="login-logo">🏛️</div>
+      <img id="login-logo-img" class="login-img" src="" alt="">
+      <div class="login-title" id="login-title">Mi Cooperativa</div>
+      <div class="login-sub">Sistema de Gestión Financiera</div>
+    </div>
+
+    <div class="inp-group">
+      <label class="inp-label">Usuario</label>
+      <div class="inp-wrap">
+        <span class="inp-icon">👤</span>
+        <input type="text" id="l-user" class="inp" placeholder="Ingrese su usuario" autocomplete="username">
+      </div>
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">Contraseña</label>
+      <div class="inp-wrap">
+        <span class="inp-icon">🔒</span>
+        <input type="password" id="l-pass" class="inp" placeholder="Ingrese su contraseña" autocomplete="current-password">
+      </div>
+    </div>
+
+    <button class="btn btn-primary full" id="l-btn" onclick="doLogin()">
+      <span id="l-btn-txt">Ingresar al Sistema</span>
+    </button>
+    <div class="login-err" id="l-err"></div>
+    <p style="text-align:center;color:var(--text4);font-size:.7rem;margin-top:20px;letter-spacing:.04em">
+      ACCESO RESTRINGIDO · SOLO PERSONAL AUTORIZADO
+    </p>
+  </div>
+</div>
+
+<!-- ══ APP ═══════════════════════════════════════════ -->
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-header">
+      <div class="sb-logo-box" id="sb-logo">🏛️</div>
+      <div>
+        <div class="sb-coop-name" id="sb-name">Cooperativa</div>
+        <div class="sb-coop-role" id="sb-role-lbl">SISTEMA</div>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sb-nav"></nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sb-avatar">AD</div>
+        <div>
+          <div class="sb-uname" id="sb-uname">Admin</div>
+          <div class="sb-urole" id="sb-urole">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">⬅ Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <button class="btn-mobile-menu" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title" id="topbar-title">Panel Principal</span>
+      <div class="topbar-badge" id="period-badge">📅 Sin período activo</div>
+    </header>
+    <div class="page-wrap">
+      <div id="p-dashboard"   class="page"></div>
+      <div id="p-socios"      class="page"></div>
+      <div id="p-prestamos"   class="page"></div>
+      <div id="p-pagos"       class="page"></div>
+      <div id="p-aportes"     class="page"></div>
+      <div id="p-inversiones" class="page"></div>
+      <div id="p-periodos"    class="page"></div>
+      <div id="p-reportes"    class="page"></div>
+      <div id="p-global"      class="page"></div>
+      <div id="p-perfil"      class="page"></div>
+      <div id="p-auditoria"   class="page"></div>
+      <div id="p-config"      class="page"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL ═════════════════════════════════════════ -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">—</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+const ST = {
+  token: null,
+  user:  null,
+  cfg:   {},
+  api:   localStorage.getItem('coop_api') || ''
+};
+
+// ══════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════
+async function boot() {
+  ST.api = localStorage.getItem('coop_api') || '';
+  if (ST.api) {
+    try {
+      const r = await apiCall('getConfig', {}, null, true);
+      if (r.success) { ST.cfg = r.config; applyBranding(); }
+    } catch(_) {}
+  }
+  setTimeout(() => {
+    document.getElementById('loading').classList.add('out');
+    const t = localStorage.getItem('coop_token');
+    const u = localStorage.getItem('coop_user');
+    if (t && u) {
+      try { ST.token = t; ST.user = JSON.parse(u); showApp(); }
+      catch(_) { showLogin(); }
+    } else { showLogin(); }
+  }, 1600);
+}
+
+function applyBranding() {
+  const n = ST.cfg.nombre_cooperativa || 'Mi Cooperativa';
+  document.title = n + ' · Sistema';
+  ['login-title','sb-name','ld-name'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = n;
+  });
+  if (ST.cfg.logo_url) {
+    const img = document.getElementById('login-logo-img');
+    if (img) { img.src = ST.cfg.logo_url; img.style.display = 'block'; }
+    const logo = document.getElementById('login-logo');
+    if (logo) logo.style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════════════
+// API LAYER
+// ══════════════════════════════════════════════════
+async function apiCall(action, data = {}, token = null, safe = false) {
+  if (!ST.api) {
+    if (!safe) throw new Error('URL del API no configurada.');
+    return { success: false, error: 'Sin URL' };
+  }
+  try {
+    const res = await fetch(ST.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, data, token: token || ST.token })
+    });
+    return await res.json();
+  } catch(e) {
+    if (!safe) throw e;
+    return { success: false, error: e.message };
+  }
+}
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+async function doLogin() {
+  const user = gv('l-user'), pass = gv('l-pass');
+  const errEl = document.getElementById('l-err');
+  errEl.style.display = 'none';
+
+  if (!ST.api) {
+    const url = prompt('Ingrese la URL del Web App de Google Apps Script:\n\nEjemplo: https://script.google.com/macros/s/AKf.../exec');
+    if (!url) return;
+    ST.api = url.trim();
+    localStorage.setItem('coop_api', ST.api);
+  }
+
+  if (!user || !pass) {
+    showError('Ingrese usuario y contraseña.'); return;
+  }
+
+  const btnTxt = document.getElementById('l-btn-txt');
+  btnTxt.innerHTML = '<span class="spin"></span> Verificando...';
+  document.getElementById('l-btn').disabled = true;
+
+  try {
+    const r = await apiCall('login', { username: user, password: pass });
+    if (r.success) {
+      ST.token = r.token;
+      ST.user  = r.user;
+      localStorage.setItem('coop_token', r.token);
+      localStorage.setItem('coop_user', JSON.stringify(r.user));
+      showApp();
+    } else {
+      showError(r.error || 'Error de autenticación.');
+    }
+  } catch(e) {
+    showError('Error de conexión. Verifique la URL del API.');
+  } finally {
+    btnTxt.textContent = 'Ingresar al Sistema';
+    document.getElementById('l-btn').disabled = false;
+  }
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = 'flex';
+    errEl.style.animation = 'none';
+    requestAnimationFrame(() => { errEl.style.animation = ''; });
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('login-page').style.display !== 'none') doLogin();
+});
+
+function doLogout() {
+  ST.token = null; ST.user = null;
+  localStorage.removeItem('coop_token');
+  localStorage.removeItem('coop_user');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('app').style.display = 'none';
+  showLogin();
+  toast('Sesión cerrada correctamente.', 'info');
+}
+
+function showLogin() { document.getElementById('login-page').style.display = 'flex'; }
+function showApp() {
+  document.getElementById('login-page').style.display = 'none';
+  const app = document.getElementById('app');
+  app.style.display = 'flex'; app.classList.add('show');
+
+  const u = ST.user;
+  document.getElementById('sb-uname').textContent  = u.nombre || u.username;
+  document.getElementById('sb-urole').textContent  = u.rol === 'ADMIN' ? 'Administrador' : 'Socio';
+  document.getElementById('sb-role-lbl').textContent = u.rol === 'ADMIN' ? 'PANEL ADMIN' : 'MI PORTAL';
+  document.getElementById('sb-name').textContent   = ST.cfg.nombre_cooperativa || 'Cooperativa';
+  document.getElementById('sb-avatar').textContent = (u.nombre || u.username).slice(0, 2).toUpperCase();
+  document.getElementById('sb-logo').textContent   = '🏛️';
+
+  buildNav();
+  goTo(u.rol === 'ADMIN' ? 'dashboard' : 'perfil');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ══════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════
+const NAV_ADMIN = [
+  { sec: 'Principal' },
+  { id: 'dashboard',   ic: '📊', lb: 'Panel Principal' },
+  { sec: 'Gestión' },
+  { id: 'socios',      ic: '👥', lb: 'Socios' },
+  { id: 'prestamos',   ic: '💳', lb: 'Préstamos' },
+  { id: 'pagos',       ic: '💰', lb: 'Pagos' },
+  { id: 'aportes',     ic: '📥', lb: 'Aportes' },
+  { sec: 'Financiero' },
+  { id: 'inversiones', ic: '📈', lb: 'Inversiones' },
+  { id: 'periodos',    ic: '📅', lb: 'Períodos' },
+  { id: 'reportes',    ic: '📋', lb: 'Reportes' },
+  { id: 'global',      ic: '🌐', lb: 'Vista Global' },
+  { sec: 'Sistema' },
+  { id: 'auditoria',   ic: '🔍', lb: 'Auditoría' },
+  { id: 'config',      ic: '⚙️',  lb: 'Configuración' },
+];
+const NAV_SOCIO = [
+  { sec: 'Mi Cuenta' },
+  { id: 'perfil',    ic: '👤', lb: 'Mi Panel' },
+  { sec: 'Finanzas' },
+  { id: 'prestamos', ic: '💳', lb: 'Mis Préstamos' },
+  { id: 'aportes',   ic: '📥', lb: 'Mis Aportes' },
+];
+const PAGE_TITLES = {
+  dashboard: 'Panel Administrativo', socios: 'Gestión de Socios',
+  prestamos: 'Préstamos', pagos: 'Pagos', aportes: 'Aportes',
+  inversiones: 'Inversiones', periodos: 'Períodos', reportes: 'Reportes',
+  global: 'Vista Global Cooperativa', perfil: 'Mi Panel',
+  auditoria: 'Auditoría del Sistema', config: 'Configuración'
+};
+
+function buildNav() {
+  const nav = document.getElementById('sb-nav');
+  nav.innerHTML = '';
+  let items = ST.user.rol === 'ADMIN' ? NAV_ADMIN : [...NAV_SOCIO];
+  if (ST.user.rol !== 'ADMIN' && ST.user.can_view_global)
+    items.push({ sec: 'Cooperativa' }, { id: 'global', ic: '🌐', lb: 'Vista Global' });
+
+  items.forEach(item => {
+    if (item.sec) {
+      nav.innerHTML += `<div class="sb-section">${item.sec}</div>`;
+    } else {
+      nav.innerHTML += `<div class="nav-item" id="ni-${item.id}" onclick="goTo('${item.id}')"><span class="nav-icon">${item.ic}</span><span>${item.lb}</span></div>`;
+    }
+  });
+}
+
+let CUR_PAGE = '';
+function goTo(pid) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  CUR_PAGE = pid;
+  const pg = document.getElementById('p-' + pid);
+  if (pg) pg.classList.add('active');
+  const ni = document.getElementById('ni-' + pid);
+  if (ni) ni.classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[pid] || pid;
+  document.getElementById('sidebar').classList.remove('open');
+  renderPage(pid);
+}
+
+async function renderPage(pid) {
+  const fn = {
+    dashboard: loadDashboard, socios: loadSocios, prestamos: loadPrestamos,
+    pagos: loadPagos, aportes: loadAportes, inversiones: loadInversiones,
+    periodos: loadPeriodos, reportes: loadReportes, global: loadGlobal,
+    perfil: loadPerfil, auditoria: loadAuditoria, config: loadConfig
+  }[pid];
+  if (fn) await fn();
+}
+
+// ══════════════════════════════════════════════════
+// ── DASHBOARD ────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadDashboard() {
+  const el = page('dashboard');
+  el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAdminDashboard', {});
+    if (!r.success) { el.innerHTML = alert2(r.error, 'danger'); return; }
+    const R = r.resumen;
+    el.innerHTML = `
+    <div class="page-head">
+      <div>
+        <div class="page-title">Panel Administrativo</div>
+        <div class="page-sub">Resumen financiero en tiempo real</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="detectMora()">🔍 Detectar Mora</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadDashboard()">↺ Actualizar</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      ${sc('👥','Socios Activos', R.total_socios, 'sc-blue')}
+      ${sc('💳','Préstamos Activos', R.prestamos_activos, 'sc-gold')}
+      ${sc('💰','Cartera Total', fmt(R.total_cartera), 'sc-green')}
+      ${sc('⚠️','En Mora', R.prestamos_mora, 'sc-red')}
+      ${sc('📥','Total Aportes', fmt(R.total_aportes), 'sc-gold')}
+      ${sc('📈','Intereses Generados', fmt(R.total_intereses), 'sc-green')}
+      ${sc('🏦','Fondo Común (40%)', fmt(R.fondo_comun), 'sc-blue')}
+      ${sc('✅','Pagados', R.prestamos_pagados, 'sc-violet')}
+    </div>
+
+    <div class="g2">
+      <!-- Últimos pagos -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">💰</span>
+          <span class="card-title">Últimos Pagos</span>
+          <div class="card-actions">
+            <button class="btn btn-ghost btn-sm" onclick="goTo('pagos')">Ver todos →</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>Préstamo</th><th>Monto</th><th>Capital</th><th>Interés</th></tr></thead>
+            <tbody>
+              ${(R.pagos_recientes||[]).length
+                ? R.pagos_recientes.map(p => `<tr>
+                    <td>${fdate(p.fecha)}</td>
+                    <td><span class="mono" style="font-size:.7rem;color:var(--text3)">${p.prestamo_id}</span></td>
+                    <td><span class="mono" style="color:var(--gold)">${fmt(p.monto_total)}</span></td>
+                    <td><span class="mono">${fmt(p.capital)}</span></td>
+                    <td><span class="mono" style="color:var(--green)">${fmt(p.interes)}</span></td>
+                  </tr>`).join('')
+                : `<tr><td colspan="5">${empty('💰','Sin pagos recientes')}</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Alertas mora -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">⚠️</span>
+          <span class="card-title">Alertas de Mora</span>
+          <div class="card-actions">
+            <button class="btn btn-ghost btn-sm" onclick="detectMora()">Detectar</button>
+          </div>
+        </div>
+        <div class="card-body gap-y">
+          ${(r.ultimas_moras||[]).length
+            ? r.ultimas_moras.map(m => `
+              <div style="padding:10px;background:var(--surface);border-radius:var(--r2);border:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <span class="mono" style="font-size:.73rem">${m.prestamo_id}</span>
+                  <span class="badge b-red">${m.dias_atraso}d atraso</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text3)">
+                  <span>Cuota: <span class="mono">${fmt(m.cuota_vencida)}</span></span>
+                  <span>Penalidad: <span class="mono" style="color:var(--red)">${fmt(m.penalidad)}</span></span>
+                </div>
+              </div>`).join('')
+            : empty('✅','Sin alertas de mora')}
+        </div>
+      </div>
+    </div>
+
+    <div class="g2" style="margin-top:16px">
+      <!-- Acciones rápidas -->
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⚡</span><span class="card-title">Acciones Rápidas</span></div>
+        <div class="card-body">
+          <div class="quick-grid">
+            <div class="quick-btn" onclick="modalNuevoSocio()">👤 Nuevo Socio</div>
+            <div class="quick-btn" onclick="goTo('prestamos');setTimeout(modalNuevoPrestamo,200)">💳 Nuevo Préstamo</div>
+            <div class="quick-btn" onclick="goTo('pagos');setTimeout(modalNuevoPago,200)">💰 Registrar Pago</div>
+            <div class="quick-btn" onclick="goTo('aportes');setTimeout(modalNuevoAporte,200)">📥 Nuevo Aporte</div>
+            <div class="quick-btn" onclick="detectMora()">🔍 Detectar Mora</div>
+            <div class="quick-btn" onclick="goTo('periodos')">📅 Cierre Período</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Distribución -->
+      <div class="card">
+        <div class="card-header"><span class="card-icon">💡</span><span class="card-title">Distribución de Intereses</span></div>
+        <div class="card-body">
+          <div style="margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:.84rem">
+              <span>Socios Vendedores <span class="badge b-gold" style="margin-left:4px">60%</span></span>
+              <span class="mono" style="color:var(--gold)">${fmt(R.total_intereses * 0.6)}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:.84rem">
+              <span>Fondo Común <span class="badge b-blue" style="margin-left:4px">40%</span></span>
+              <span class="mono" style="color:var(--blue)">${fmt(R.fondo_comun)}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--blue)"></div></div>
+          </div>
+          <div class="divider"></div>
+          <div style="text-align:center">
+            <div style="font-size:.7rem;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">Total Intereses</div>
+            <div class="mono" style="font-size:1.4rem;color:var(--green)">${fmt(R.total_intereses)}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2('Error: ' + e.message, 'danger'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── SOCIOS ────────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadSocios() {
+  const el = page('socios'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllSocios', {});
+    const socios = r.socios || [];
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Socios</div><div class="page-sub">${socios.length} socio(s) registrado(s)</div></div>
+      <div class="page-actions">
+        <div class="search-wrap"><input type="text" id="s-search" placeholder="Buscar socio..." oninput="filterSocios()"></div>
+        <button class="btn btn-primary btn-sm" onclick="modalNuevoSocio()">+ Nuevo Socio</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-icon">👥</span><span class="card-title">Lista de Socios</span></div>
+      <div class="table-wrap">
+        <table id="tbl-socios">
+          <thead><tr><th>ID</th><th>Nombre</th><th>Cédula</th><th>Teléfono</th><th>Email</th><th>Estado</th><th>Vista Global</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${socios.length ? socios.map(s => `
+              <tr data-q="${(s.nombre+' '+s.apellido+' '+s.cedula).toLowerCase()}">
+                <td><span class="mono" style="font-size:.7rem;color:var(--text3)">${s.socio_id}</span></td>
+                <td><strong>${s.nombre} ${s.apellido||''}</strong></td>
+                <td>${s.cedula||'—'}</td>
+                <td>${s.telefono||'—'}</td>
+                <td style="font-size:.8rem">${s.email||'—'}</td>
+                <td>${boolBadge(s.activo,'Activo','Inactivo','b-green','b-red')}</td>
+                <td>${boolBadge(s.can_view_global,'Sí','No','b-blue','b-gray')}</td>
+                <td>
+                  <div style="display:flex;gap:5px">
+                    <button class="btn btn-secondary btn-sm" onclick="modalEditSocio('${s.socio_id}',${s.can_view_global===true||s.can_view_global==='TRUE'},${s.activo===true||s.activo==='TRUE'})">✏️ Editar</button>
+                    <button class="btn btn-ghost btn-sm" onclick="modalVerSocio('${s.socio_id}')">👁</button>
+                    <button class="btn btn-danger btn-sm" onclick="eliminarSocio('${s.socio_id}','${esc(s.nombre)}')">🗑</button>
+                  </div>
+                </td>
+              </tr>`).join('')
+              : `<tr><td colspan="8">${empty('👥','Sin socios registrados')}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message, 'danger'); }
+}
+
+function filterSocios() {
+  const q = gv('s-search').toLowerCase();
+  document.querySelectorAll('#tbl-socios tbody tr').forEach(r => {
+    r.style.display = (r.dataset.q||'').includes(q) ? '' : 'none';
+  });
+}
+
+function modalNuevoSocio() {
+  openModal('Nuevo Socio', `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre *</label><input type="text" id="ns-n" class="form-input" placeholder="Nombre"></div>
+      <div class="form-group"><label class="form-label">Apellido</label><input type="text" id="ns-a" class="form-input" placeholder="Apellido"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Cédula</label><input type="text" id="ns-c" class="form-input" placeholder="Número de cédula"></div>
+      <div class="form-group"><label class="form-label">Teléfono</label><input type="text" id="ns-t" class="form-input" placeholder="Teléfono"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" id="ns-e" class="form-input" placeholder="correo@ejemplo.com"></div>
+    <div class="form-divider"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Usuario *</label><input type="text" id="ns-u" class="form-input" placeholder="nombreusuario"></div>
+      <div class="form-group"><label class="form-label">Contraseña *</label><input type="password" id="ns-p" class="form-input" placeholder="Contraseña segura"></div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Crear Socio', cl:'btn-primary', fn:'submitNuevoSocio()' }]);
+}
+
+async function submitNuevoSocio() {
+  const d = { nombre:gv('ns-n'), apellido:gv('ns-a'), cedula:gv('ns-c'), telefono:gv('ns-t'), email:gv('ns-e'), username:gv('ns-u'), password:gv('ns-p') };
+  if (!d.nombre||!d.username||!d.password) { toast('Nombre, usuario y contraseña son requeridos.','error'); return; }
+  try {
+    const r = await apiCall('createSocio', d);
+    if (r.success) { closeModal(); toast('Socio creado correctamente.','success'); loadSocios(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function modalEditSocio(id, gv_val, activo) {
+  openModal('Editar Permisos — Socio', `
+    <div class="alert alert-info">Socio: <strong class="mono">${id}</strong></div>
+    <div class="cfg-row">
+      <div class="cfg-label">Vista Global Cooperativa<div class="cfg-desc">Permite ver métricas de toda la cooperativa</div></div>
+      <label class="toggle"><input type="checkbox" id="es-gv" ${gv_val?'checked':''}><span class="toggle-track"></span></label>
+    </div>
+    <div class="cfg-row">
+      <div class="cfg-label">Cuenta Activa<div class="cfg-desc">El socio puede iniciar sesión</div></div>
+      <label class="toggle"><input type="checkbox" id="es-ac" ${activo?'checked':''}><span class="toggle-track"></span></label>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Guardar', cl:'btn-primary', fn:`submitEditSocio('${id}')` }]);
+}
+
+async function submitEditSocio(id) {
+  try {
+    const r = await apiCall('updateSocioPermissions', {
+      socio_id: id,
+      can_view_global: document.getElementById('es-gv').checked,
+      activo: document.getElementById('es-ac').checked
+    });
+    if (r.success) { closeModal(); toast('Permisos actualizados.','success'); loadSocios(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function modalVerSocio(id) {
+  openModal('Resumen del Socio', skeleton());
+  try {
+    const r = await apiCall('getSocioDashboard', { socio_id: id });
+    if (!r.success) { document.getElementById('modal-body').innerHTML = alert2(r.error,'danger'); return; }
+    const R = r.resumen;
+    document.getElementById('modal-body').innerHTML = `
+      <p style="font-weight:600;margin-bottom:14px">${r.socio.nombre} ${r.socio.apellido||''} · <span class="mono" style="color:var(--text3);font-size:.78rem">${id}</span></p>
+      <div class="stats-row" style="grid-template-columns:repeat(2,1fr)">
+        ${sc('📥','Aportes',fmt(R.total_aportes),'sc-gold')}
+        ${sc('💹','Interés Ganado',fmt(R.total_interes_ganado),'sc-green')}
+        ${sc('💳','Préstamos',fmt(R.saldo_prestamos_tomados),'sc-blue')}
+        ${sc('⚠️','Penalidades',fmt(R.total_penalidades),'sc-red')}
+      </div>
+      <div class="balance-hero" style="--accent:${R.balance_neto>=0?'rgba(52,211,153,.06)':'rgba(248,113,113,.06)'}">
+        <div class="balance-hero-label">Balance Neto</div>
+        <div class="balance-hero-val" style="color:${R.balance_neto>=0?'var(--green)':'var(--red)'}">${fmt(R.balance_neto)}</div>
+        <div class="balance-hero-formula">Aportes + Interés − Préstamos − Penalidades</div>
+      </div>`;
+  } catch(e) { document.getElementById('modal-body').innerHTML = alert2(e.message,'danger'); }
+}
+
+async function eliminarSocio(id, nombre) {
+  if (!confirm(`¿Eliminar al socio "${nombre}"? Esta acción es irreversible.`)) return;
+  try {
+    const r = await apiCall('deleteSocio', { socio_id: id });
+    if (r.success) { toast('Socio eliminado.','success'); loadSocios(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── PRÉSTAMOS ─────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadPrestamos() {
+  const el = page('prestamos'); el.innerHTML = skeleton();
+  const isAdmin = ST.user.rol === 'ADMIN';
+  try {
+    let prestamos = [];
+    if (isAdmin) {
+      const r = await apiCall('getAllPrestamos', {});
+      prestamos = r.prestamos || [];
+    } else {
+      const [a, b] = await Promise.all([apiCall('getMyLoans',{}), apiCall('getMySoldLoans',{})]);
+      prestamos = [...(a.prestamos||[]), ...(b.prestamos||[])];
+    }
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Préstamos</div><div class="page-sub">${prestamos.length} préstamo(s)</div></div>
+      <div class="page-actions">
+        ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="modalNuevoPrestamo()">+ Nuevo Préstamo</button>` : ''}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-icon">💳</span><span class="card-title">Lista de Préstamos</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Tipo</th><th>Cliente</th><th>Monto</th><th>Saldo</th><th>Tasa</th><th>Plazo</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${prestamos.length ? prestamos.map(p => {
+              const pct = p.monto > 0 ? Math.max(0,Math.min(100,(1 - p.saldo_pendiente/p.monto)*100)) : 0;
+              return `<tr>
+                <td><span class="mono" style="font-size:.7rem;color:var(--text3)">${p.prestamo_id}</span></td>
+                <td>${p.tipo==='INTERNO' ? `<span class="badge b-blue">INT</span>` : `<span class="badge b-amber">EXT</span>`}</td>
+                <td>
+                  <div>${p.cliente_nombre||p.socio_prestatario_id||'—'}</div>
+                  <div class="loan-progress"><div class="loan-progress-bar"><div class="loan-progress-fill" style="width:${pct}%"></div></div></div>
+                  <div style="font-size:.7rem;color:var(--text3)">${pct.toFixed(0)}% pagado</div>
+                </td>
+                <td><span class="mono">${fmt(p.monto)}</span></td>
+                <td><span class="mono" style="color:var(--gold)">${fmt(p.saldo_pendiente)}</span></td>
+                <td><span class="mono">${p.tasa_interes}%</span></td>
+                <td><span class="mono">${p.periodo_meses}m</span></td>
+                <td>${badgeEstado(p.estado)}</td>
+                <td>
+                  <div style="display:flex;gap:4px;flex-wrap:wrap">
+                    <button class="btn btn-ghost btn-sm" title="Ver amortización" onclick="modalAmortizacion('${p.prestamo_id}')">📋</button>
+                    <button class="btn btn-ghost btn-sm" title="Detalle completo" onclick="modalDetallePrestamo('${p.prestamo_id}')">🔎</button>
+                    ${isAdmin && p.estado !== 'PAGADO' && p.estado !== 'CANCELADO' ? `
+                      <button class="btn btn-secondary btn-sm" title="Registrar pago" onclick="modalPagoDirecto('${p.prestamo_id}','${esc(p.cliente_nombre||p.socio_prestatario_id||'')}',${p.saldo_pendiente})">💰</button>
+                      <button class="btn btn-ghost btn-sm" title="Abono a capital" onclick="modalAbonoCapital('${p.prestamo_id}',${p.saldo_pendiente})">➕</button>
+                      <button class="btn btn-danger btn-sm" title="Cancelar préstamo" onclick="cancelarPrestamo('${p.prestamo_id}')">✕</button>
+                    ` : ''}
+                  </div>
+                </td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="9">${empty('💳','Sin préstamos registrados')}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalNuevoPrestamo() {
+  openModal('Nuevo Préstamo', `
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Tipo *</label>
+        <select id="np-tipo" class="form-select" onchange="toggleTipo()">
+          <option value="EXTERNO">Externo (Cliente)</option>
+          <option value="INTERNO">Interno (Socio)</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">ID Socio Vendedor *</label><input type="text" id="np-vd" class="form-input" placeholder="SOC_..."></div>
+    </div>
+    <div id="np-ext">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nombre Cliente *</label><input type="text" id="np-cn" class="form-input" placeholder="Nombre completo"></div>
+        <div class="form-group"><label class="form-label">Cédula</label><input type="text" id="np-cc" class="form-input" placeholder="Cédula"></div>
+      </div>
+    </div>
+    <div id="np-int" style="display:none">
+      <div class="form-group"><label class="form-label">ID Socio Prestatario *</label><input type="text" id="np-sp" class="form-input" placeholder="SOC_..."></div>
+    </div>
+    <div class="form-group"><label class="form-label">ID Garantor</label><input type="text" id="np-gt" class="form-input" placeholder="SOC_... (opcional)"></div>
+    <div class="form-divider"></div>
+    <div class="form-row3">
+      <div class="form-group"><label class="form-label">Monto *</label><input type="number" id="np-mo" class="form-input" placeholder="0.00" step=".01" oninput="calcCuota()"></div>
+      <div class="form-group"><label class="form-label">Tasa Mensual (%) *</label><input type="number" id="np-ta" class="form-input" placeholder="3.0" step=".1" oninput="calcCuota()"></div>
+      <div class="form-group"><label class="form-label">Plazo (meses) *</label><input type="number" id="np-pl" class="form-input" placeholder="12" oninput="calcCuota()"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha Inicio</label><input type="date" id="np-fi" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="np-de" class="form-input" placeholder="Opcional"></div>
+    </div>
+    <div class="alert alert-info" id="np-prev" style="display:none">
+      Cuota mensual estimada: <strong class="mono" id="np-cv" style="color:var(--gold)"></strong>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Crear Préstamo', cl:'btn-primary', fn:'submitNuevoPrestamo()' }]);
+  document.getElementById('np-fi').valueAsDate = new Date();
+}
+
+function toggleTipo() {
+  const t = document.getElementById('np-tipo').value;
+  document.getElementById('np-ext').style.display = t==='EXTERNO' ? '' : 'none';
+  document.getElementById('np-int').style.display = t==='INTERNO' ? '' : 'none';
+}
+
+function calcCuota() {
+  const m = parseFloat(document.getElementById('np-mo').value)||0;
+  const t = (parseFloat(document.getElementById('np-ta').value)||0)/100;
+  const n = parseInt(document.getElementById('np-pl').value)||0;
+  const prev = document.getElementById('np-prev');
+  if (m>0 && t>0 && n>0) {
+    const c = m*(t*Math.pow(1+t,n))/(Math.pow(1+t,n)-1);
+    document.getElementById('np-cv').textContent = fmt(c);
+    prev.style.display = 'flex';
+  } else prev.style.display = 'none';
+}
+
+async function submitNuevoPrestamo() {
+  const t = document.getElementById('np-tipo').value;
+  const d = {
+    tipo: t, socio_vendedor_id: gv('np-vd'),
+    cliente_nombre: gv('np-cn'), cliente_cedula: gv('np-cc'),
+    socio_prestatario_id: gv('np-sp'), garantor_id: gv('np-gt'),
+    monto: gv('np-mo'), tasa_interes: gv('np-ta'),
+    periodo_meses: gv('np-pl'), fecha_inicio: gv('np-fi'), descripcion: gv('np-de')
+  };
+  if (!d.socio_vendedor_id||!d.monto||!d.tasa_interes||!d.periodo_meses) {
+    toast('Complete los campos requeridos.','error'); return;
+  }
+  try {
+    const r = await apiCall('createLoan', d);
+    if (r.success) { closeModal(); toast('Préstamo creado con tabla de amortización.','success'); loadPrestamos(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function modalAmortizacion(pid) {
+  openModal('Tabla de Amortización', skeleton(), [], 'lg');
+  try {
+    const r = await apiCall('getAmortizationTable', { prestamo_id: pid });
+    const cuotas = r.cuotas || [];
+    document.getElementById('modal-body').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Vencimiento</th><th>Cuota</th><th>Capital</th><th>Interés</th><th>Saldo</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${cuotas.map(c => `<tr>
+              <td class="mono">${c.numero_cuota}</td>
+              <td>${fdate(c.fecha_vencimiento)}</td>
+              <td class="mono">${fmt(c.cuota_total)}</td>
+              <td class="mono">${fmt(c.capital)}</td>
+              <td class="mono" style="color:var(--green)">${fmt(c.interes)}</td>
+              <td class="mono" style="color:var(--gold)">${fmt(c.saldo_restante)}</td>
+              <td>${badgeCuota(c.estado)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } catch(e) { document.getElementById('modal-body').innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalPagoDirecto(pid, cliente, saldo) {
+  openModal('Registrar Pago', `
+    <div class="alert alert-info">
+      Préstamo: <strong class="mono">${pid}</strong><br>
+      Cliente: ${cliente} · Saldo actual: <strong class="mono" style="color:var(--gold)">${fmt(saldo)}</strong>
+    </div>
+    <div class="form-group"><label class="form-label">Monto del Pago *</label><input type="number" id="rp-m" class="form-input" placeholder="0.00" step=".01"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="rp-f" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Nota</label><input type="text" id="rp-n" class="form-input" placeholder="Opcional"></div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Registrar Pago', cl:'btn-primary', fn:`submitPago('${pid}')` }]);
+  document.getElementById('rp-f').valueAsDate = new Date();
+}
+
+async function submitPago(pid) {
+  const d = { prestamo_id: pid, monto_total: gv('rp-m'), fecha: gv('rp-f'), nota: gv('rp-n') };
+  if (!d.monto_total) { toast('Ingrese el monto.','error'); return; }
+  try {
+    const r = await apiCall('registerPayment', d);
+    if (r.success) {
+      closeModal();
+      toast(`Pago registrado · Capital: ${fmt(r.capital)} · Interés: ${fmt(r.interes)}`, 'success');
+      if (CUR_PAGE==='prestamos') loadPrestamos();
+      if (CUR_PAGE==='pagos') loadPagos();
+    } else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── PAGOS ─────────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadPagos() {
+  const el = page('pagos'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllPagos', {});
+    const pagos = (r.pagos||[]).reverse();
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Pagos</div><div class="page-sub">${pagos.length} pago(s)</div></div>
+      <div class="page-actions">
+        <button class="btn btn-primary btn-sm" onclick="modalNuevoPago()">+ Registrar Pago</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-icon">💰</span><span class="card-title">Historial de Pagos</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fecha</th><th>Préstamo</th><th>Total</th><th>Capital</th><th>Interés</th><th>Saldo Ant.</th><th>Saldo Post.</th><th>Nota</th><th></th></tr></thead>
+          <tbody>
+            ${pagos.length ? pagos.map(p => `<tr>
+              <td>${fdate(p.fecha)}</td>
+              <td><span class="mono" style="font-size:.7rem;color:var(--text3)">${p.prestamo_id}</span></td>
+              <td><span class="mono" style="color:var(--gold)">${fmt(p.monto_total)}</span></td>
+              <td><span class="mono">${fmt(p.capital)}</span></td>
+              <td><span class="mono" style="color:var(--green)">${fmt(p.interes)}</span></td>
+              <td><span class="mono" style="color:var(--text3)">${fmt(p.saldo_anterior)}</span></td>
+              <td><span class="mono">${fmt(p.saldo_posterior)}</span></td>
+              <td style="color:var(--text3);font-size:.78rem;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nota||''}</td>
+              <td><button class="btn btn-ghost btn-sm" title="Revertir pago" onclick="reversarPago('${p.pago_id}')">↩️</button></td>
+            </tr>`).join('') : `<tr><td colspan="9">${empty('💰','Sin pagos')}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalNuevoPago() {
+  openModal('Registrar Pago', `
+    <div class="form-group"><label class="form-label">ID del Préstamo *</label><input type="text" id="np2-p" class="form-input" placeholder="PRE_..."></div>
+    <div class="form-group"><label class="form-label">Monto Total *</label><input type="number" id="np2-m" class="form-input" placeholder="0.00" step=".01"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="np2-f" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Nota</label><input type="text" id="np2-n" class="form-input" placeholder="Nota opcional"></div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Registrar', cl:'btn-primary', fn:'submitNuevoPago()' }]);
+  document.getElementById('np2-f').valueAsDate = new Date();
+}
+async function submitNuevoPago() {
+  const d = { prestamo_id:gv('np2-p'), monto_total:gv('np2-m'), fecha:gv('np2-f'), nota:gv('np2-n') };
+  if (!d.prestamo_id||!d.monto_total) { toast('Préstamo y monto son requeridos.','error'); return; }
+  try {
+    const r = await apiCall('registerPayment', d);
+    if (r.success) { closeModal(); toast('Pago registrado.','success'); loadPagos(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── APORTES ───────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadAportes() {
+  const el = page('aportes'); el.innerHTML = skeleton();
+  const isAdmin = ST.user.rol === 'ADMIN';
+  try {
+    if (!isAdmin) {
+      const r = await apiCall('getMyContributions', {});
+      el.innerHTML = `
+      <div class="page-head"><div><div class="page-title">Mis Aportes</div></div></div>
+      <div class="stats-row" style="grid-template-columns:repeat(2,1fr)">
+        ${sc('📥','Total Aportado',fmt(r.total),'sc-gold')}
+        ${sc('🔢','N° de Aportes',(r.aportes||[]).length,'sc-blue')}
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📥</span><span class="card-title">Historial de Aportes</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th></tr></thead>
+            <tbody>
+              ${(r.aportes||[]).reverse().map(a => `<tr>
+                <td>${fdate(a.fecha)}</td><td>${a.concepto}</td>
+                <td><span class="mono" style="color:var(--gold)">${fmt(a.monto)}</span></td>
+              </tr>`).join('') || `<tr><td colspan="3">${empty('📥','Sin aportes')}</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+      return;
+    }
+    const rs = await apiCall('getAllSocios', {});
+    const socios = rs.socios || [];
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Aportes</div><div class="page-sub">Gestión de aportes por socio</div></div>
+      <div class="page-actions"><button class="btn btn-primary btn-sm" onclick="modalNuevoAporte()">+ Registrar Aporte</button></div>
+    </div>
+    <div class="g-auto">
+      ${socios.map(s => `
+        <div class="card" style="transition:transform var(--t1);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+          <div class="card-header">
+            <div class="sb-avatar" style="width:30px;height:30px;font-size:.72rem">${(s.nombre||'?').slice(0,2).toUpperCase()}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:.87rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.nombre} ${s.apellido||''}</div>
+              <div class="mono" style="font-size:.68rem;color:var(--text3)">${s.socio_id}</div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-secondary btn-sm" style="width:100%" onclick="modalAporteSocio('${s.socio_id}','${esc(s.nombre+' '+(s.apellido||''))}')">+ Registrar Aporte</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalNuevoAporte() {
+  openModal('Registrar Aporte', `
+    <div class="form-group"><label class="form-label">ID del Socio *</label><input type="text" id="na-s" class="form-input" placeholder="SOC_..."></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Monto *</label><input type="number" id="na-m" class="form-input" placeholder="0.00" step=".01"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="na-f" class="form-input"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Concepto</label><input type="text" id="na-c" class="form-input" placeholder="Aporte mensual, capital inicial..."></div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Registrar', cl:'btn-primary', fn:'submitNuevoAporte()' }]);
+  document.getElementById('na-f').valueAsDate = new Date();
+}
+async function submitNuevoAporte() {
+  const d = { socio_id:gv('na-s'), monto:gv('na-m'), fecha:gv('na-f'), concepto:gv('na-c')||'Aporte regular' };
+  if (!d.socio_id||!d.monto) { toast('Socio y monto son requeridos.','error'); return; }
+  try {
+    const r = await apiCall('registerContribution', d);
+    if (r.success) { closeModal(); toast('Aporte registrado.','success'); loadAportes(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function modalAporteSocio(sid, nombre) {
+  openModal(`Aporte — ${nombre}`, `
+    <div class="alert alert-info">Socio: <strong>${nombre}</strong></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Monto *</label><input type="number" id="as-m" class="form-input" placeholder="0.00" step=".01"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="as-f" class="form-input"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Concepto</label><input type="text" id="as-c" class="form-input" value="Aporte mensual"></div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Registrar', cl:'btn-primary', fn:`submitAporteSocio('${sid}')` }]);
+  document.getElementById('as-f').valueAsDate = new Date();
+}
+async function submitAporteSocio(sid) {
+  const d = { socio_id:sid, monto:gv('as-m'), fecha:gv('as-f'), concepto:gv('as-c')||'Aporte mensual' };
+  if (!d.monto) { toast('Ingrese el monto.','error'); return; }
+  try {
+    const r = await apiCall('registerContribution', d);
+    if (r.success) { closeModal(); toast('Aporte registrado.','success'); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── INVERSIONES ───────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadInversiones() {
+  const el = page('inversiones'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllInvestments', {});
+    const evs = r.eventos || [];
+    const totG = evs.reduce((s,e)=>s+parseFloat(e.ganancia_neta||0),0);
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Inversiones</div><div class="page-sub">${evs.length} evento(s)</div></div>
+      <div class="page-actions"><button class="btn btn-primary btn-sm" onclick="modalNuevoEvento()">+ Nuevo Evento</button></div>
+    </div>
+    <div class="stats-row">
+      ${sc('📊','Eventos Activos',evs.filter(e=>e.estado==='ACTIVO').length,'sc-blue')}
+      ${sc('💹','Ganancia Total',fmt(totG),'sc-green')}
+      ${sc('📈','Total Ingresos',fmt(evs.reduce((s,e)=>s+parseFloat(e.total_ingresos||0),0)),'sc-gold')}
+      ${sc('📉','Total Gastos',fmt(evs.reduce((s,e)=>s+parseFloat(e.total_gastos||0),0)),'sc-red')}
+    </div>
+    <div class="g-auto">
+      ${evs.length ? evs.map(e => {
+        const ganancia = parseFloat(e.ganancia_neta||0);
+        return `<div class="inv-card">
+          <div class="card-header">
+            <span class="card-icon">📈</span>
+            <span class="card-title">${e.nombre}</span>
+            <span class="badge ${e.estado==='ACTIVO'?'b-green':'b-gray'}">${e.estado}</span>
+          </div>
+          <div class="card-body">
+            <p style="color:var(--text3);font-size:.8rem;margin-bottom:12px">${e.descripcion||'Sin descripción'}</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+              <div style="background:var(--green-dim);border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:.68rem;color:var(--green);margin-bottom:3px">INGRESOS</div>
+                <div class="mono" style="color:var(--green)">${fmt(e.total_ingresos)}</div>
+              </div>
+              <div style="background:var(--red-dim);border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:.68rem;color:var(--red);margin-bottom:3px">GASTOS</div>
+                <div class="mono" style="color:var(--red)">${fmt(e.total_gastos)}</div>
+              </div>
+            </div>
+            <div style="background:var(--surface);border-radius:8px;padding:10px;text-align:center;margin-bottom:12px">
+              <div style="font-size:.68rem;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px">Ganancia Neta</div>
+              <div class="mono" style="font-size:1.2rem;color:${ganancia>=0?'var(--green)':'var(--red)'}">${fmt(ganancia)}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+              <button class="btn btn-success btn-sm" onclick="modalAddIngreso('${e.evento_id}','${esc(e.nombre)}')">+ Ingreso</button>
+              <button class="btn btn-danger btn-sm" onclick="modalAddGasto('${e.evento_id}','${esc(e.nombre)}')">− Gasto</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('') : `<div style="grid-column:1/-1">${empty('📈','Sin eventos de inversión')}</div>`}
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalNuevoEvento() {
+  openModal('Nuevo Evento de Inversión', `
+    <div class="form-group"><label class="form-label">Nombre *</label><input type="text" id="ne-n" class="form-input" placeholder="Ej: Bazar navideño 2024"></div>
+    <div class="form-group"><label class="form-label">Descripción</label><textarea id="ne-d" class="form-textarea" placeholder="Descripción del evento..."></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha Inicio</label><input type="date" id="ne-i" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Fecha Fin</label><input type="date" id="ne-f" class="form-input"></div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Crear Evento', cl:'btn-primary', fn:'submitNuevoEvento()' }]);
+  document.getElementById('ne-i').valueAsDate = new Date();
+}
+async function submitNuevoEvento() {
+  const d = { nombre:gv('ne-n'), descripcion:gv('ne-d'), fecha_inicio:gv('ne-i'), fecha_fin:gv('ne-f') };
+  if (!d.nombre) { toast('Nombre requerido.','error'); return; }
+  try {
+    const r = await apiCall('createInvestmentEvent', d);
+    if (r.success) { closeModal(); toast('Evento creado.','success'); loadInversiones(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+function modalAddIngreso(eid,en){
+  openModal('Agregar Ingreso — '+en,`
+    <div class="form-group"><label class="form-label">Concepto *</label><input type="text" id="ai-c" class="form-input" placeholder="Descripción"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Monto *</label><input type="number" id="ai-m" class="form-input" placeholder="0.00" step=".01"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ai-f" class="form-input"></div>
+    </div>`,
+    [{lb:'Cancelar',cl:'btn-secondary',fn:'closeModal()'},{lb:'✓ Agregar',cl:'btn-success',fn:`submitIngreso('${eid}')`}]);
+  document.getElementById('ai-f').valueAsDate=new Date();
+}
+async function submitIngreso(eid){
+  try{const r=await apiCall('addEventIncome',{evento_id:eid,concepto:gv('ai-c'),monto:gv('ai-m'),fecha:gv('ai-f')});if(r.success){closeModal();toast('Ingreso registrado.','success');loadInversiones();}else toast(r.error,'error');}catch(e){toast(e.message,'error');}
+}
+function modalAddGasto(eid,en){
+  openModal('Registrar Gasto — '+en,`
+    <div class="form-group"><label class="form-label">Concepto *</label><input type="text" id="ag-c" class="form-input" placeholder="Descripción"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Monto *</label><input type="number" id="ag-m" class="form-input" placeholder="0.00" step=".01"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ag-f" class="form-input"></div>
+    </div>`,
+    [{lb:'Cancelar',cl:'btn-secondary',fn:'closeModal()'},{lb:'✓ Registrar',cl:'btn-danger',fn:`submitGasto('${eid}')`}]);
+  document.getElementById('ag-f').valueAsDate=new Date();
+}
+async function submitGasto(eid){
+  try{const r=await apiCall('addEventExpense',{evento_id:eid,concepto:gv('ag-c'),monto:gv('ag-m'),fecha:gv('ag-f')});if(r.success){closeModal();toast('Gasto registrado.','success');loadInversiones();}else toast(r.error,'error');}catch(e){toast(e.message,'error');}
+}
+
+// ══════════════════════════════════════════════════
+// ── PERÍODOS ──────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadPeriodos() {
+  const el = page('periodos'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getPeriods', {});
+    const ps = (r.periodos||[]).reverse();
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Períodos</div><div class="page-sub">Cierre contable y distribución de resultados</div></div>
+      <div class="page-actions"><button class="btn btn-primary btn-sm" onclick="modalCerrarPeriodo()">📅 Cerrar Período</button></div>
+    </div>
+    <div class="alert alert-warn">⚠️ El cierre ejecuta: detección de mora → penalidades → distribución 60/40 → snapshot por socio. <strong>Acción irreversible.</strong></div>
+    <div class="card">
+      <div class="card-header"><span class="card-icon">📅</span><span class="card-title">Historial de Períodos</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nombre</th><th>Inicio</th><th>Fin</th><th>Aportes</th><th>Intereses</th><th>Fondo</th><th>Cartera</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${ps.length ? ps.map(p => `<tr>
+              <td><strong>${p.nombre}</strong></td>
+              <td>${fdate(p.fecha_inicio)}</td><td>${fdate(p.fecha_fin)}</td>
+              <td class="mono">${fmt(p.total_aportes)}</td>
+              <td class="mono" style="color:var(--green)">${fmt(p.total_intereses_generados)}</td>
+              <td class="mono" style="color:var(--blue)">${fmt(p.total_fondo_comun)}</td>
+              <td class="mono">${fmt(p.total_cartera_activa)}</td>
+              <td><span class="badge b-blue">CERRADO</span></td>
+            </tr>`).join('') : `<tr><td colspan="8">${empty('📅','Sin períodos cerrados')}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function modalCerrarPeriodo() {
+  openModal('Cierre de Período', `
+    <div class="alert alert-warn">⚠️ Esta acción procesará mora, penalidades y snapshots para todos los socios. No es reversible.</div>
+    <div class="form-group"><label class="form-label">Nombre del Período *</label><input type="text" id="cp-n" class="form-input" placeholder="Ej: Enero 2024"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha Inicio *</label><input type="date" id="cp-i" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Fecha Fin *</label><input type="date" id="cp-f" class="form-input"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tasa Penalidad Diaria (%)</label>
+      <input type="number" id="cp-t" class="form-input" value="2" step=".1" min="0">
+      <div class="form-hint">Porcentaje diario sobre cuota vencida en mora</div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'🔒 Confirmar Cierre', cl:'btn-primary', fn:'submitCerrarPeriodo()' }]);
+  document.getElementById('cp-f').valueAsDate = new Date();
+}
+async function submitCerrarPeriodo() {
+  const d = { nombre:gv('cp-n'), fecha_inicio:gv('cp-i'), fecha_fin:gv('cp-f'), tasa_penalidad:parseFloat(gv('cp-t')||2)/100 };
+  if (!d.nombre||!d.fecha_inicio||!d.fecha_fin) { toast('Complete todos los campos.','error'); return; }
+  if (!confirm('¿Confirma el cierre del período? Esta acción NO es reversible.')) return;
+  try {
+    const r = await apiCall('closePeriod', d);
+    if (r.success) { closeModal(); toast('Período cerrado exitosamente.','success'); loadPeriodos(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── REPORTES ──────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadReportes() {
+  page('reportes').innerHTML = `
+  <div class="page-head"><div><div class="page-title">Reportes</div><div class="page-sub">Análisis y resúmenes del sistema</div></div></div>
+  <div class="g3">
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repSocios()">
+      <div class="card-body" style="text-align:center;padding:28px">
+        <div style="font-size:2.2rem;margin-bottom:10px">👥</div>
+        <div class="card-title" style="margin-bottom:4px">Balance por Socio</div>
+        <div style="color:var(--text3);font-size:.8rem">Estado financiero individual</div>
+      </div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repCartera()">
+      <div class="card-body" style="text-align:center;padding:28px">
+        <div style="font-size:2.2rem;margin-bottom:10px">💳</div>
+        <div class="card-title" style="margin-bottom:4px">Cartera de Préstamos</div>
+        <div style="color:var(--text3);font-size:.8rem">Estado actual de préstamos</div>
+      </div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repMora()">
+      <div class="card-body" style="text-align:center;padding:28px">
+        <div style="font-size:2.2rem;margin-bottom:10px">⚠️</div>
+        <div class="card-title" style="margin-bottom:4px">Reporte de Mora</div>
+        <div style="color:var(--text3);font-size:.8rem">Cuotas vencidas y penalidades</div>
+      </div>
+    </div>
+  </div>
+  <div id="rep-result" style="margin-top:18px"></div>`;
+}
+
+async function repSocios() {
+  document.getElementById('rep-result').innerHTML = skeleton();
+  try {
+    const rs = await apiCall('getAllSocios',{});
+    const rows = await Promise.all((rs.socios||[]).map(async s => {
+      const r2 = await apiCall('getSocioDashboard',{socio_id:s.socio_id});
+      return r2.success ? {...s,...r2.resumen} : s;
+    }));
+    document.getElementById('rep-result').innerHTML = `<div class="card">
+      <div class="card-header"><span class="card-icon">👥</span><span class="card-title">Balance por Socio</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Socio</th><th>Aportes</th><th>Interés Ganado</th><th>Préstamos</th><th>Penalidades</th><th>Balance Neto</th></tr></thead>
+        <tbody>${rows.map(s=>`<tr>
+          <td><strong>${s.nombre} ${s.apellido||''}</strong></td>
+          <td class="mono">${fmt(s.total_aportes||0)}</td>
+          <td class="mono" style="color:var(--green)">${fmt(s.total_interes_ganado||0)}</td>
+          <td class="mono" style="color:var(--blue)">${fmt(s.saldo_prestamos_tomados||0)}</td>
+          <td class="mono" style="color:var(--red)">${fmt(s.total_penalidades||0)}</td>
+          <td class="mono" style="color:${(s.balance_neto||0)>=0?'var(--green)':'var(--red)'};font-weight:700">${fmt(s.balance_neto||0)}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { document.getElementById('rep-result').innerHTML = alert2(e.message,'danger'); }
+}
+
+async function repCartera() {
+  document.getElementById('rep-result').innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllPrestamos',{}); const p = r.prestamos||[];
+    const act=p.filter(x=>x.estado==='ACTIVO'), mora=p.filter(x=>x.estado==='MORA'), pag=p.filter(x=>x.estado==='PAGADO');
+    document.getElementById('rep-result').innerHTML = `<div class="stats-row" style="grid-template-columns:repeat(4,1fr)">
+      ${sc('✅','Activos',act.length,'sc-green')}
+      ${sc('⚠️','En Mora',mora.length,'sc-red')}
+      ${sc('🏁','Pagados',pag.length,'sc-blue')}
+      ${sc('💰','Cartera Activa',fmt(act.reduce((s,x)=>s+parseFloat(x.saldo_pendiente||0),0)),'sc-gold')}
+    </div>`;
+  } catch(e) { document.getElementById('rep-result').innerHTML = alert2(e.message,'danger'); }
+}
+
+async function repMora() {
+  document.getElementById('rep-result').innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllMoras',{}); const moras=(r.moras||[]).filter(m=>m.estado==='ACTIVO');
+    document.getElementById('rep-result').innerHTML = `<div class="card">
+      <div class="card-header"><span class="card-icon">⚠️</span><span class="card-title">Mora Activa (${moras.length})</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Préstamo</th><th>Días Atraso</th><th>Cuota</th><th>Penalidad</th><th>Detección</th></tr></thead>
+        <tbody>${moras.length?moras.map(m=>`<tr>
+          <td class="mono" style="font-size:.73rem">${m.prestamo_id}</td>
+          <td><span class="badge b-red">${m.dias_atraso}d</span></td>
+          <td class="mono">${fmt(m.cuota_vencida)}</td>
+          <td class="mono" style="color:var(--red)">${fmt(m.penalidad)}</td>
+          <td style="font-size:.78rem;color:var(--text3)">${fdate(m.fecha_deteccion)}</td>
+        </tr>`).join(''):`<tr><td colspan="5">${empty('✅','Sin mora activa')}</td></tr>`}
+        </tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { document.getElementById('rep-result').innerHTML = alert2(e.message,'danger'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── VISTA GLOBAL ──────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadGlobal() {
+  const el = page('global'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getGlobalDashboard', {});
+    if (!r.success) { el.innerHTML = `<div class="alert alert-danger"><strong>🔒 Acceso Denegado:</strong> ${r.error}</div>`; return; }
+    const m = r.metricas;
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Vista Global Cooperativa</div><div class="page-sub">Consolidado financiero completo del sistema</div></div>
+      <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="loadGlobal()">↺ Actualizar</button></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px;margin-bottom:20px">
+      <div class="gmc"><div class="gmc-val">${m.total_socios}</div><div class="gmc-lbl">👥 Socios</div></div>
+      <div class="gmc"><div class="gmc-val">${fmt(m.total_aportes)}</div><div class="gmc-lbl">📥 Total Aportes</div></div>
+      <div class="gmc"><div class="gmc-val">${fmt(m.total_prestamos_emitidos)}</div><div class="gmc-lbl">💳 Préstamos Emitidos</div></div>
+      <div class="gmc"><div class="gmc-val">${fmt(m.total_cartera_activa)}</div><div class="gmc-lbl">📊 Cartera Activa</div></div>
+      <div class="gmc"><div class="gmc-val" style="color:var(--green)">${fmt(m.total_intereses_generados)}</div><div class="gmc-lbl">💹 Intereses</div></div>
+      <div class="gmc"><div class="gmc-val" style="color:var(--blue)">${fmt(m.total_fondo_comun)}</div><div class="gmc-lbl">🏦 Fondo Común</div></div>
+      <div class="gmc"><div class="gmc-val" style="color:${m.ganancia_inversion>=0?'var(--green)':'var(--red)'}">${fmt(m.ganancia_inversion)}</div><div class="gmc-lbl">📈 Ganancia Inversiones</div></div>
+      <div class="gmc"><div class="gmc-val" style="color:var(--red)">${m.prestamos_en_mora}</div><div class="gmc-lbl">⚠️ En Mora</div></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-header"><span class="card-icon">💡</span><span class="card-title">Distribución de Intereses</span></div>
+        <div class="card-body">
+          <div style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:.85rem">
+              <span>Socios Vendedores <span class="badge b-gold" style="margin-left:4px">60%</span></span>
+              <span class="mono" style="color:var(--gold)">${fmt(m.total_ganancia_vendedores)}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:.85rem">
+              <span>Fondo Común <span class="badge b-blue" style="margin-left:4px">40%</span></span>
+              <span class="mono" style="color:var(--blue)">${fmt(m.total_fondo_comun)}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--blue)"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Estado de Cartera</span></div>
+        <div class="card-body gap-y">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="display:flex;align-items:center;gap:8px"><span class="badge b-green">Activos</span>${m.prestamos_activos}</span>
+            <span class="mono">${fmt(m.total_cartera_activa)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="display:flex;align-items:center;gap:8px"><span class="badge b-red">En Mora</span>${m.prestamos_en_mora}</span>
+            <span class="mono" style="color:var(--red)">${fmt(m.total_penalidades)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="display:flex;align-items:center;gap:8px"><span class="badge b-blue">Pagados</span>${m.prestamos_pagados}</span>
+            <span class="mono" style="color:var(--green)">✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><span class="card-icon">👥</span><span class="card-title">Resumen por Socio</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Socio</th><th>Aportes</th><th>Interés</th><th>Préstamos</th><th>Penalidades</th><th>Balance Neto</th></tr></thead>
+        <tbody>${(r.socios_resumen||[]).map(s=>`<tr>
+          <td><strong>${s.nombre}</strong></td>
+          <td class="mono">${fmt(s.total_aportes)}</td>
+          <td class="mono" style="color:var(--green)">${fmt(s.total_interes_ganado)}</td>
+          <td class="mono">${fmt(s.saldo_prestamos_tomados)}</td>
+          <td class="mono" style="color:var(--red)">${fmt(s.total_penalidades)}</td>
+          <td class="mono" style="color:${s.balance_neto>=0?'var(--green)':'var(--red)'};font-weight:700">${fmt(s.balance_neto)}</td>
+        </tr>`).join('')||`<tr><td colspan="6">${empty('👥','Sin datos')}</td></tr>`}
+        </tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── MI PERFIL (SOCIO) ─────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadPerfil() {
+  const el = page('perfil'); el.innerHTML = skeleton();
+  if (!ST.user.socio_id) { el.innerHTML = alert2('Panel disponible solo para socios.','info'); return; }
+  try {
+    const r = await apiCall('getSocioDashboard', {});
+    if (!r.success) { el.innerHTML = alert2(r.error,'danger'); return; }
+    const { socio, resumen, prestamosTomados, prestamosVendidos, aportes, moras } = r;
+    el.innerHTML = `
+    <div class="page-head">
+      <div>
+        <div class="page-title">Mi Panel</div>
+        <div class="page-sub">${socio.nombre} ${socio.apellido||''} · <span class="mono" style="font-size:.78rem">${socio.socio_id}</span></div>
+      </div>
+    </div>
+    <div class="stats-row">
+      ${sc('📥','Mis Aportes',fmt(resumen.total_aportes),'sc-gold')}
+      ${sc('💹','Interés Ganado (60%)',fmt(resumen.total_interes_ganado),'sc-green')}
+      ${sc('💳','Préstamos Tomados',fmt(resumen.saldo_prestamos_tomados),'sc-blue')}
+      ${sc('⚠️','Penalidades',fmt(resumen.total_penalidades),'sc-red')}
+    </div>
+    <div class="balance-hero" style="border:1px solid ${resumen.balance_neto>=0?'rgba(52,211,153,.2)':'rgba(248,113,113,.2)'};--accent:${resumen.balance_neto>=0?'rgba(52,211,153,.06)':'rgba(248,113,113,.06)'}">
+      <div class="balance-hero-label">Balance Neto</div>
+      <div class="balance-hero-val" style="color:${resumen.balance_neto>=0?'var(--green)':'var(--red)'}">${fmt(resumen.balance_neto)}</div>
+      <div class="balance-hero-formula">Aportes + Interés − Préstamos − Penalidades</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="swTab(this,'tp-tom')">Préstamos Tomados (${prestamosTomados.length})</div>
+      <div class="tab" onclick="swTab(this,'tp-vend')">Vendidos (${prestamosVendidos.length})</div>
+      <div class="tab" onclick="swTab(this,'tp-apor')">Aportes (${aportes.length})</div>
+      ${moras.length ? `<div class="tab" onclick="swTab(this,'tp-mora')">⚠️ Mora (${moras.length})</div>` : ''}
+    </div>
+    <div id="tp-tom">
+      <div class="card"><div class="card-header"><span class="card-icon">💳</span><span class="card-title">Mis Préstamos (Prestatario)</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Monto</th><th>Saldo</th><th>Tasa</th><th>Estado</th><th></th></tr></thead>
+        <tbody>${prestamosTomados.length ? prestamosTomados.map(p=>`<tr>
+          <td class="mono" style="font-size:.7rem;color:var(--text3)">${p.prestamo_id}</td>
+          <td class="mono">${fmt(p.monto)}</td>
+          <td class="mono" style="color:var(--gold)">${fmt(p.saldo_pendiente)}</td>
+          <td class="mono">${p.tasa_interes}%/mes</td>
+          <td>${badgeEstado(p.estado)}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="modalAmortizacion('${p.prestamo_id}')">📋 Tabla</button></td>
+        </tr>`).join('') : `<tr><td colspan="6">${empty('💳','Sin préstamos')}</td></tr>`}
+        </tbody>
+      </table></div></div>
+    </div>
+    <div id="tp-vend" style="display:none">
+      <div class="card"><div class="card-header"><span class="card-icon">💼</span><span class="card-title">Préstamos que Vendí</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Monto</th><th>Saldo</th><th>Estado</th></tr></thead>
+        <tbody>${prestamosVendidos.length ? prestamosVendidos.map(p=>`<tr>
+          <td class="mono" style="font-size:.7rem;color:var(--text3)">${p.prestamo_id}</td>
+          <td>${p.cliente_nombre||p.socio_prestatario_id||'—'}</td>
+          <td class="mono">${fmt(p.monto)}</td>
+          <td class="mono" style="color:var(--gold)">${fmt(p.saldo_pendiente)}</td>
+          <td>${badgeEstado(p.estado)}</td>
+        </tr>`).join('') : `<tr><td colspan="5">${empty('💼','Sin préstamos vendidos')}</td></tr>`}
+        </tbody>
+      </table></div></div>
+    </div>
+    <div id="tp-apor" style="display:none">
+      <div class="card"><div class="card-header"><span class="card-icon">📥</span><span class="card-title">Mis Aportes</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th></tr></thead>
+        <tbody>${aportes.length ? [...aportes].reverse().map(a=>`<tr>
+          <td>${fdate(a.fecha)}</td><td>${a.concepto}</td>
+          <td class="mono" style="color:var(--gold)">${fmt(a.monto)}</td>
+        </tr>`).join('') : `<tr><td colspan="3">${empty('📥','Sin aportes')}</td></tr>`}
+        </tbody>
+      </table></div></div>
+    </div>
+    ${moras.length ? `
+    <div id="tp-mora" style="display:none">
+      <div class="alert alert-danger">Tiene ${moras.length} cuota(s) en mora</div>
+      <div class="card"><div class="card-header"><span class="card-icon">⚠️</span><span class="card-title">Cuotas en Mora</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Préstamo</th><th>Días Atraso</th><th>Cuota</th><th>Penalidad</th></tr></thead>
+        <tbody>${moras.map(m=>`<tr>
+          <td class="mono" style="font-size:.73rem">${m.prestamo_id}</td>
+          <td><span class="badge b-red">${m.dias_atraso}d</span></td>
+          <td class="mono">${fmt(m.cuota_vencida)}</td>
+          <td class="mono" style="color:var(--red)">${fmt(m.penalidad)}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table></div></div>
+    </div>` : ''}`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+function swTab(btn, tid) {
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['tp-tom','tp-vend','tp-apor','tp-mora'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id===tid ? '' : 'none';
+  });
+}
+
+// ══════════════════════════════════════════════════
+// ── AUDITORÍA ─────────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadAuditoria() {
+  const el = page('auditoria'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getAllAudits', {});
+    const logs = r.logs || [];
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Auditoría</div><div class="page-sub">Registro de acciones del sistema</div></div>
+      <div class="page-actions"><button class="btn btn-secondary btn-sm" onclick="loadAuditoria()">↺ Actualizar</button></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🔍</span><span class="card-title">Log de Auditoría (últimas ${logs.length})</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Timestamp</th><th>Acción</th><th>Usuario</th><th>Descripción</th></tr></thead>
+        <tbody>
+          ${logs.length ? logs.map(l => `<tr>
+            <td class="mono" style="font-size:.7rem;color:var(--text3)">${l.timestamp ? new Date(l.timestamp).toLocaleString('es') : '—'}</td>
+            <td>${badgeAudit(l.accion)}</td>
+            <td class="mono" style="font-size:.73rem">${l.usuario_id}</td>
+            <td style="font-size:.8rem">${l.descripcion}</td>
+          </tr>`).join('') : `<tr><td colspan="4">${empty('🔍','Sin registros')}</td></tr>`}
+        </tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+// ══════════════════════════════════════════════════
+// ── CONFIGURACIÓN ─────────────────────────────────
+// ══════════════════════════════════════════════════
+async function loadConfig() {
+  const el = page('config'); el.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getConfig', {});
+    const c = r.config || {};
+    el.innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Configuración</div><div class="page-sub">Parámetros globales del sistema</div></div>
+    </div>
+    <div class="cfg-section">
+      <div class="cfg-section-title">🏛️ Identidad Corporativa</div>
+      <div class="cfg-row">
+        <div class="cfg-label">Nombre de la Cooperativa<div class="cfg-desc">Aparece en la interfaz y en la pantalla de login</div></div>
+        <input type="text" id="cfg-n" class="form-input" style="width:260px" value="${c.nombre_cooperativa||'Mi Cooperativa'}">
+      </div>
+      <div class="cfg-row">
+        <div class="cfg-label">URL del Logo<div class="cfg-desc">Enlace HTTPS a la imagen del logo</div></div>
+        <input type="url" id="cfg-l" class="form-input" style="width:300px" value="${c.logo_url||''}" placeholder="https://...">
+      </div>
+      <div class="cfg-row">
+        <div class="cfg-label">Moneda<div class="cfg-desc">Símbolo de moneda del sistema</div></div>
+        <select id="cfg-m" class="form-select" style="width:160px">
+          <option value="USD" ${c.moneda==='USD'?'selected':''}>USD ($)</option>
+          <option value="PAB" ${c.moneda==='PAB'?'selected':''}>PAB (B/.)</option>
+          <option value="CRC" ${c.moneda==='CRC'?'selected':''}>CRC (₡)</option>
+          <option value="EUR" ${c.moneda==='EUR'?'selected':''}>EUR (€)</option>
+          <option value="MXN" ${c.moneda==='MXN'?'selected':''}>MXN ($)</option>
+          <option value="COP" ${c.moneda==='COP'?'selected':''}>COP ($)</option>
+        </select>
+      </div>
+    </div>
+    <div class="cfg-section">
+      <div class="cfg-section-title">💰 Parámetros Financieros</div>
+      <div class="cfg-row">
+        <div class="cfg-label">Distribución Vendedor (%)<div class="cfg-desc">Porcentaje del interés que va al socio vendedor</div></div>
+        <input type="number" id="cfg-v" class="form-input" style="width:100px" value="${c.distribucion_vendedor_pct||60}" min="0" max="100">
+      </div>
+      <div class="cfg-row">
+        <div class="cfg-label">Distribución Fondo Común (%)<div class="cfg-desc">Porcentaje del interés para el fondo cooperativo</div></div>
+        <input type="number" id="cfg-f" class="form-input" style="width:100px" value="${c.distribucion_fondo_pct||40}" min="0" max="100">
+      </div>
+      <div class="cfg-row">
+        <div class="cfg-label">Tasa de Penalidad Diaria (%)<div class="cfg-desc">Porcentaje diario sobre cuota vencida en mora</div></div>
+        <input type="number" id="cfg-p" class="form-input" style="width:100px" value="${(parseFloat(c.tasa_penalidad_default||0.02)*100).toFixed(1)}" step=".1" min="0">
+      </div>
+    </div>
+    <div class="cfg-section">
+      <div class="cfg-section-title">🔗 Conexión al Backend</div>
+      <div class="cfg-row">
+        <div class="cfg-label">URL del Web App (Apps Script)<div class="cfg-desc">Endpoint de la API del sistema</div></div>
+        <input type="url" id="cfg-api" class="form-input" style="width:420px" value="${ST.api}" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+    </div>
+    <div class="cfg-section">
+      <div class="cfg-section-title">💾 Backup Automático</div>
+      <div class="cfg-row">
+        <div class="cfg-label">ID de Carpeta de Backups (Google Drive)<div class="cfg-desc">ID de la carpeta en Drive donde se guardan los backups diarios</div></div>
+        <input type="text" id="cfg-bk" class="form-input" style="width:300px" value="${c.backup_folder_id||''}" placeholder="ID de carpeta Drive">
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:9px">
+      <button class="btn btn-primary" onclick="saveConfig()">✓ Guardar Configuración</button>
+      <button class="btn btn-secondary" onclick="loadConfig()">↺ Recargar</button>
+    </div>`;
+  } catch(e) { el.innerHTML = alert2(e.message,'danger'); }
+}
+
+async function saveConfig() {
+  const apiUrl = gv('cfg-api');
+  if (apiUrl) { ST.api = apiUrl; localStorage.setItem('coop_api', apiUrl); }
+  const configs = [
+    { clave:'nombre_cooperativa',    valor:gv('cfg-n') },
+    { clave:'logo_url',              valor:gv('cfg-l') },
+    { clave:'moneda',                valor:document.getElementById('cfg-m').value },
+    { clave:'distribucion_vendedor_pct', valor:gv('cfg-v') },
+    { clave:'distribucion_fondo_pct',    valor:gv('cfg-f') },
+    { clave:'tasa_penalidad_default', valor:parseFloat(gv('cfg-p')||2)/100 },
+    { clave:'backup_folder_id',      valor:gv('cfg-bk') }
+  ];
+  try {
+    for (const c of configs) await apiCall('updateConfig', c);
+    ST.cfg = { ...ST.cfg, nombre_cooperativa:gv('cfg-n'), logo_url:gv('cfg-l'), moneda:document.getElementById('cfg-m').value };
+    applyBranding();
+    toast('Configuración guardada correctamente.','success');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// ACCIONES GLOBALES
+// ══════════════════════════════════════════════════
+async function detectMora() {
+  toast('Detectando mora...','info');
+  try {
+    const r = await apiCall('detectDelinquency', {});
+    toast(`Detección completada: ${r.moras_detectadas} cuota(s) en atraso.`, r.moras_detectadas > 0 ? 'error' : 'success');
+    if (CUR_PAGE === 'dashboard') loadDashboard();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════
+function openModal(title, bodyHtml, btns = [], size = '') {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  const mf = document.getElementById('modal-footer');
+  if (btns.length) {
+    mf.style.display = 'flex';
+    mf.innerHTML = btns.map(b => `<button class="btn ${b.cl}" onclick="${b.fn}">${b.lb}</button>`).join('');
+  } else mf.style.display = 'none';
+  document.getElementById('modal-box').classList.toggle('modal-lg', size==='lg');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function overlayClick(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+function toast(msg, type = 'info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const tc = document.getElementById('toasts');
+  const t  = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span class="toast-msg">${msg}</span><span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  tc.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('fadeout');
+    setTimeout(() => t.remove(), 320);
+  }, 4000);
+}
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+function page(id)  { return document.getElementById('p-' + id); }
+function gv(id)    { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function esc(s)    { return String(s).replace(/'/g, "\\'"); }
+
+function fmt(v) {
+  const n = parseFloat(v) || 0;
+  const sym = { USD:'$', EUR:'€', CRC:'₡', PAB:'B/.', MXN:'$', COP:'$' }[ST.cfg.moneda||'USD'] || '$';
+  return sym + n.toLocaleString('es', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+
+function fdate(d) {
+  if (!d) return '—';
+  try {
+    const dt = new Date(d);
+    if (isNaN(dt)) return String(d);
+    return dt.toLocaleDateString('es', { day:'2-digit', month:'2-digit', year:'numeric' });
+  } catch(_) { return String(d); }
+}
+
+function skeleton() {
+  return `<div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">
+    ${[1,2,3].map(i => `<div style="height:${i===1?60:40}px;background:var(--surface);border-radius:var(--r2);animation:pulse 1.5s ease infinite alternate;opacity:${1-i*0.2}"></div>`).join('')}
+  </div>
+  <style>@keyframes pulse{from{opacity:.4}to{opacity:.8}}</style>`;
+}
+
+function empty(ic, txt) {
+  return `<div class="empty-state"><div class="empty-icon">${ic}</div><div class="empty-text">${txt}</div></div>`;
+}
+
+function alert2(msg, type='info') {
+  const map = { info:'alert-info', warn:'alert-warn', success:'alert-success', danger:'alert-danger' };
+  return `<div class="alert ${map[type]||'alert-info'}">${msg}</div>`;
+}
+
+function sc(icon, label, value, cls='sc-gold') {
+  return `<div class="stat-card ${cls}">
+    <div class="stat-icon">${icon}</div>
+    <div class="stat-label">${label}</div>
+    <div class="stat-value">${value}</div>
+  </div>`;
+}
+
+function boolBadge(v, yes, no, cy, cn) {
+  return (v===true||v==='TRUE') ? `<span class="badge ${cy}">${yes}</span>` : `<span class="badge ${cn}">${no}</span>`;
+}
+
+function badgeEstado(e) {
+  const m = { ACTIVO:'b-green', PAGADO:'b-blue', MORA:'b-red', CANCELADO:'b-gray' };
+  return `<span class="badge ${m[e]||'b-gray'}">${e||'?'}</span>`;
+}
+
+function badgeCuota(e) {
+  const m = { PENDIENTE:'b-gold', PAGADO:'b-green', MORA:'b-red' };
+  return `<span class="badge ${m[e]||'b-gray'}">${e}</span>`;
+}
+
+function badgeAudit(a) {
+  const m = { LOGIN:'b-blue', ERROR:'b-red', CREATE_SOCIO:'b-green', DELETE_SOCIO:'b-red', CLOSE_PERIOD:'b-gold', DAILY_BACKUP:'b-violet' };
+  return `<span class="badge ${m[a]||'b-gray'}">${a||'—'}</span>`;
+}
+
+// ══════════════════════════════════════════════════
+// ── FUNCIONES EXTENDIDAS v2.1 ─────────────────────
+// ══════════════════════════════════════════════════
+
+// ── CAMBIO DE CONTRASEÑA ──────────────────────────
+function modalCambiarPassword() {
+  const isAdmin = ST.user.rol === 'ADMIN';
+  openModal('Cambiar Contraseña', `
+    ${!isAdmin ? `
+    <div class="form-group">
+      <label class="form-label">Contraseña Actual *</label>
+      <input type="password" id="cp-act" class="form-input" placeholder="Contraseña actual">
+    </div>` : `
+    <div class="form-group">
+      <label class="form-label">ID de Usuario *</label>
+      <input type="text" id="cp-uid" class="form-input" placeholder="USR_...">
+      <div class="form-hint">Deja vacío para cambiar tu propia contraseña</div>
+    </div>`}
+    <div class="form-group">
+      <label class="form-label">Nueva Contraseña *</label>
+      <input type="password" id="cp-new" class="form-input" placeholder="Mínimo 8 caracteres">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirmar Contraseña *</label>
+      <input type="password" id="cp-conf" class="form-input" placeholder="Repetir contraseña">
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'🔒 Cambiar Contraseña', cl:'btn-primary', fn:'submitCambiarPassword()' }]);
+}
+
+async function submitCambiarPassword() {
+  const nueva   = gv('cp-new');
+  const confirm = gv('cp-conf');
+  if (!nueva) { toast('La nueva contraseña es requerida.','error'); return; }
+  if (nueva !== confirm) { toast('Las contraseñas no coinciden.','error'); return; }
+  if (nueva.length < 8) { toast('La contraseña debe tener al menos 8 caracteres.','error'); return; }
+
+  try {
+    let r;
+    if (ST.user.rol === 'ADMIN') {
+      const uid = gv('cp-uid') || ST.user.usuario_id;
+      r = await apiCall('changePasswordAdmin', { usuario_id: uid, password_nuevo: nueva });
+    } else {
+      const actual = gv('cp-act');
+      if (!actual) { toast('Ingrese su contraseña actual.','error'); return; }
+      r = await apiCall('changePassword', { password_actual: actual, password_nuevo: nueva });
+    }
+    if (r.success) { closeModal(); toast('Contraseña cambiada correctamente. Vuelve a iniciar sesión.','success'); setTimeout(doLogout, 2000); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── ABONO A CAPITAL ───────────────────────────────
+function modalAbonoCapital(pid, saldo) {
+  openModal('Abono a Capital', `
+    <div class="alert alert-info">
+      ℹ️ Un abono a capital se aplica <strong>100% al saldo</strong> sin calcular interés. Reduce el plazo del préstamo.
+    </div>
+    <div class="form-group">
+      <label class="form-label">ID Préstamo</label>
+      <input type="text" class="form-input" value="${pid||''}" id="ac-pid" placeholder="PRE_...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Monto del Abono *</label>
+      <input type="number" id="ac-m" class="form-input" placeholder="0.00" step=".01" ${saldo?`max="${saldo}"`:''}>
+      ${saldo ? `<div class="form-hint">Saldo actual: <strong>${fmt(saldo)}</strong></div>` : ''}
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ac-f" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Nota</label><input type="text" id="ac-n" class="form-input" placeholder="Abono voluntario..."></div>
+    </div>`,
+    [{ lb:'Cancelar', cl:'btn-secondary', fn:'closeModal()' },
+     { lb:'✓ Registrar Abono', cl:'btn-primary', fn:'submitAbonoCapital()' }]);
+  document.getElementById('ac-f').valueAsDate = new Date();
+}
+
+async function submitAbonoCapital() {
+  const d = { prestamo_id: gv('ac-pid'), monto: gv('ac-m'), fecha: gv('ac-f'), nota: gv('ac-n') };
+  if (!d.prestamo_id||!d.monto) { toast('Préstamo y monto son requeridos.','error'); return; }
+  try {
+    const r = await apiCall('registerExtraPayment', d);
+    if (r.success) {
+      closeModal();
+      toast(`Abono registrado. Nuevo saldo: ${fmt(r.nuevo_saldo)}.`,'success');
+      if (CUR_PAGE==='prestamos') loadPrestamos();
+    } else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── CANCELAR PRÉSTAMO ─────────────────────────────
+async function cancelarPrestamo(pid) {
+  const motivo = prompt(`¿Por qué desea cancelar el préstamo ${pid}?\n(Escriba el motivo o presione Cancelar para abortar)`);
+  if (motivo === null) return; // usuario canceló
+  try {
+    const r = await apiCall('cancelLoan', { prestamo_id: pid, motivo });
+    if (r.success) { toast('Préstamo cancelado correctamente.','success'); loadPrestamos(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── REVERSA DE PAGO ───────────────────────────────
+async function reversarPago(pago_id) {
+  const motivo = prompt(`¿Por qué desea revertir el pago ${pago_id}?\n(Escriba el motivo o presione Cancelar para abortar)`);
+  if (motivo === null) return;
+  if (!confirm('⚠️ Esta acción restaurará el saldo del préstamo. ¿Confirma?')) return;
+  try {
+    const r = await apiCall('reversePayment', { pago_id, motivo });
+    if (r.success) {
+      toast(`Pago revertido. Saldo restaurado a ${fmt(r.saldo_restaurado)}.`,'success');
+      if (CUR_PAGE==='pagos') loadPagos();
+    } else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── DETALLE COMPLETO DE PRÉSTAMO ──────────────────
+async function modalDetallePrestamo(pid) {
+  openModal('Detalle Completo del Préstamo', skeleton(), [], 'lg');
+  try {
+    const r = await apiCall('getLoanDetail', { prestamo_id: pid });
+    if (!r.success) { document.getElementById('modal-body').innerHTML = alert2(r.error,'danger'); return; }
+    const { prestamo: p, estadisticas: e, proxima_cuota, historial_pagos, distribucion_intereses } = r;
+    document.getElementById('modal-body').innerHTML = `
+      <div class="stats-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+        ${sc('💰','Monto Original',fmt(p.monto),'sc-gold')}
+        ${sc('📊','Pagado',e.porcentaje_pagado+'%','sc-green')}
+        ${sc('📅','Cuotas',`${e.cuotas_pagadas}/${e.cuotas_totales}`,'sc-blue')}
+      </div>
+      <div class="g2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header"><span class="card-icon">👤</span><span class="card-title">Participantes</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px;font-size:.84rem">
+            <div><span style="color:var(--text3)">Vendedor:</span> <strong>${p.nombre_vendedor}</strong></div>
+            <div><span style="color:var(--text3)">Prestatario:</span> <strong>${p.nombre_prestatario}</strong></div>
+            <div><span style="color:var(--text3)">Tasa:</span> <span class="mono">${p.tasa_interes}% / mes</span></div>
+            <div><span style="color:var(--text3)">Inicio:</span> ${fdate(p.fecha_inicio)}</div>
+            <div><span style="color:var(--text3)">Estado:</span> ${badgeEstado(p.estado)}</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-icon">💡</span><span class="card-title">Intereses</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px;font-size:.84rem">
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Total generado</span><span class="mono">${fmt(distribucion_intereses.total)}</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Al vendedor (60%)</span><span class="mono" style="color:var(--gold)">${fmt(distribucion_intereses.vendedor)}</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Al fondo (40%)</span><span class="mono" style="color:var(--blue)">${fmt(distribucion_intereses.fondo)}</span></div>
+            ${proxima_cuota ? `<div style="margin-top:4px;padding:8px;background:var(--surface);border-radius:8px"><div style="font-size:.68rem;color:var(--text3);margin-bottom:2px">PRÓXIMA CUOTA</div><div class="mono" style="color:var(--amber)">${fmt(proxima_cuota.cuota_total)} — ${fdate(proxima_cuota.fecha_vencimiento)}</div></div>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">💰</span><span class="card-title">Últimos Pagos</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Fecha</th><th>Total</th><th>Capital</th><th>Interés</th><th>Saldo Post.</th><th>Nota</th></tr></thead>
+          <tbody>${historial_pagos.length ? historial_pagos.slice(0,8).map(pag=>`<tr>
+            <td>${fdate(pag.fecha)}</td>
+            <td class="mono" style="color:var(--gold)">${fmt(pag.monto_total)}</td>
+            <td class="mono">${fmt(pag.capital)}</td>
+            <td class="mono" style="color:var(--green)">${fmt(pag.interes)}</td>
+            <td class="mono">${fmt(pag.saldo_posterior)}</td>
+            <td style="font-size:.78rem;color:var(--text3)">${pag.nota||''}</td>
+          </tr>`).join('') : `<tr><td colspan="6">${empty('💰','Sin pagos')}</td></tr>`}
+          </tbody>
+        </table></div>
+      </div>`;
+  } catch(e) { document.getElementById('modal-body').innerHTML = alert2(e.message,'danger'); }
+}
+
+// ── REPORTE PERÍODO ───────────────────────────────
+async function loadReportePeriodo() {
+  const rr = document.getElementById('rep-result');
+  const fi = prompt('Fecha inicio del período (YYYY-MM-DD):');
+  if (!fi) return;
+  const ff = prompt('Fecha fin del período (YYYY-MM-DD):');
+  if (!ff) return;
+  rr.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getReportePeriodo', { fecha_inicio: fi, fecha_fin: ff });
+    if (!r.success) { rr.innerHTML = alert2(r.error,'danger'); return; }
+    const R = r.resumen;
+    rr.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-icon">📋</span><span class="card-title">Reporte ${fi} → ${ff}</span></div>
+      <div class="card-body">
+        <div class="stats-row">
+          ${sc('💰','Total Cobrado',fmt(R.total_cobrado),'sc-gold')}
+          ${sc('📈','Intereses',fmt(R.total_intereses),'sc-green')}
+          ${sc('🏦','Fondo Común',fmt(R.fondo_comun_40),'sc-blue')}
+          ${sc('📥','Aportes Nuevos',fmt(R.total_aportes_nuevos),'sc-violet')}
+          ${sc('💳','Préstamos Nuevos',fmt(R.total_prestamos_nuevos),'sc-amber')}
+          ${sc('⚠️','Penalidades',fmt(R.total_penalidades),'sc-red')}
+        </div>
+        <div style="margin-top:4px;display:flex;gap:12px;font-size:.82rem;color:var(--text3);flex-wrap:wrap">
+          <span>${R.n_pagos} pago(s)</span>
+          <span>${R.n_aportes} aporte(s)</span>
+          <span>${R.n_prestamos_nuevos} préstamo(s) nuevo(s)</span>
+          <span>${R.n_moras_nuevas} mora(s) nueva(s)</span>
+        </div>
+      </div>
+    </div>
+    ${r.desglose_vendedores.length ? `
+    <div class="card" style="margin-top:14px">
+      <div class="card-header"><span class="card-icon">👥</span><span class="card-title">Desglose por Vendedor</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Socio Vendedor</th><th>Préstamos</th><th>Interés Total</th><th>Ganancia 60%</th></tr></thead>
+        <tbody>${r.desglose_vendedores.map(v=>`<tr>
+          <td><strong>${v.nombre}</strong></td>
+          <td class="mono">${v.prestamos}</td>
+          <td class="mono">${fmt(v.intereses)}</td>
+          <td class="mono" style="color:var(--gold)">${fmt(v.ganancia_60)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : ''}`;
+  } catch(e) { rr.innerHTML = alert2(e.message,'danger'); }
+}
+
+// ── REPORTE EJECUTIVO ─────────────────────────────
+async function loadResumenEjecutivo() {
+  const rr = document.getElementById('rep-result');
+  rr.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getResumenEjecutivo', {});
+    if (!r.success) { rr.innerHTML = alert2(r.error,'danger'); return; }
+    const K = r.kpis, F = r.financiero, O = r.operacional;
+    rr.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Resumen Ejecutivo — ${new Date(r.fecha_reporte).toLocaleDateString('es')}</span></div>
+      <div class="card-body">
+        <div class="stats-row">
+          ${sc('👥','Socios',K.total_socios,'sc-blue')}
+          ${sc('💳','Préstamos',K.total_prestamos,'sc-gold')}
+          ${sc('📉','Tasa Mora',K.tasa_mora_pct+'%','sc-red')}
+          ${sc('📈','Recuperación',K.tasa_recuperacion_pct+'%','sc-green')}
+          ${sc('💹','ROI Fondo',K.roi_fondo_pct+'%','sc-violet')}
+        </div>
+        <div class="divider" style="margin:16px 0"></div>
+        <div class="g2">
+          <div>
+            <div style="font-size:.72rem;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px">Financiero</div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:.84rem">
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Total emitido</span><span class="mono">${fmt(F.total_emitido)}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Cartera activa</span><span class="mono" style="color:var(--gold)">${fmt(F.cartera_activa)}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Intereses totales</span><span class="mono" style="color:var(--green)">${fmt(F.total_intereses)}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Fondo común</span><span class="mono" style="color:var(--blue)">${fmt(F.fondo_comun_acumulado)}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--text2)">Ganancias inv.</span><span class="mono" style="color:${F.ganancias_inversiones>=0?'var(--green)':'var(--red)'}">${fmt(F.ganancias_inversiones)}</span></div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:.72rem;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px">Patrimonio Estimado</div>
+            <div style="background:var(--surface);border-radius:10px;padding:16px;text-align:center">
+              <div style="font-family:var(--font-d);font-size:2rem;font-weight:700;color:var(--gold)">${fmt(F.patrimonio_estimado)}</div>
+              <div style="font-size:.72rem;color:var(--text3);margin-top:5px">Aportes + Fondo + Inversiones</div>
+            </div>
+            ${r.top_vendedor ? `
+            <div style="margin-top:12px;padding:12px;background:var(--surface);border-radius:8px">
+              <div style="font-size:.68rem;color:var(--text3);margin-bottom:4px">TOP VENDEDOR</div>
+              <div style="font-weight:600">${r.top_vendedor.nombre}</div>
+              <div style="font-size:.78rem;color:var(--text3)">${r.top_vendedor.prestamos_colocados} préstamo(s) colocados</div>
+            </div>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } catch(e) { rr.innerHTML = alert2(e.message,'danger'); }
+}
+
+// ── GESTIÓN DE USUARIOS ───────────────────────────
+async function loadUsuarios() {
+  // Usable desde la página de Config o Auditoría
+  openModal('Gestión de Usuarios del Sistema', skeleton(), [], 'lg');
+  try {
+    const r = await apiCall('getAllUsuarios', {});
+    const usuarios = r.usuarios || [];
+    document.getElementById('modal-body').innerHTML = `
+    <div style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-primary btn-sm" onclick="modalCambiarPassword()">🔒 Cambiar Mi Contraseña</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Usuario</th><th>Rol</th><th>Socio</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>${usuarios.map(u=>`<tr>
+        <td class="mono" style="font-size:.7rem;color:var(--text3)">${u.usuario_id}</td>
+        <td><strong>${u.username}</strong></td>
+        <td><span class="badge ${u.rol==='ADMIN'?'b-violet':'b-blue'}">${u.rol}</span></td>
+        <td class="mono" style="font-size:.72rem">${u.socio_id||'—'}</td>
+        <td>${boolBadge(u.activo,'Activo','Inactivo','b-green','b-red')}</td>
+        <td>
+          <div style="display:flex;gap:5px">
+            <button class="btn btn-secondary btn-sm" onclick="resetPass('${u.usuario_id}','${esc(u.username)}')">🔑 Reset Pass</button>
+            ${String(u.usuario_id)!==String(ST.user.usuario_id)?`<button class="btn ${u.activo===true||u.activo==='TRUE'?'btn-danger':'btn-success'} btn-sm" onclick="toggleUser('${u.usuario_id}',${!(u.activo===true||u.activo==='TRUE')})">
+              ${u.activo===true||u.activo==='TRUE'?'🚫 Desactivar':'✅ Activar'}
+            </button>`:'<span style="font-size:.72rem;color:var(--text3)">Tu cuenta</span>'}
+          </div>
+        </td>
+      </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  } catch(e) { document.getElementById('modal-body').innerHTML = alert2(e.message,'danger'); }
+}
+
+async function resetPass(uid, username) {
+  const nueva = prompt(`Nueva contraseña para "${username}" (mínimo 8 caracteres):`);
+  if (!nueva) return;
+  try {
+    const r = await apiCall('changePasswordAdmin', { usuario_id: uid, password_nuevo: nueva });
+    if (r.success) toast(`Contraseña de "${username}" actualizada.`,'success');
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function toggleUser(uid, nuevoEstado) {
+  try {
+    const r = await apiCall('toggleUsuario', { usuario_id: uid, activo: nuevoEstado });
+    if (r.success) { toast(`Usuario ${nuevoEstado?'activado':'desactivado'}.`,'success'); loadUsuarios(); }
+    else toast(r.error,'error');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── REPORTE VENDEDOR ──────────────────────────────
+async function loadReporteVendedor() {
+  const rr = document.getElementById('rep-result');
+  rr.innerHTML = skeleton();
+  try {
+    const r = await apiCall('getReporteVendedor', {});
+    if (!r.success) { rr.innerHTML = alert2(r.error,'danger'); return; }
+    rr.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-icon">💼</span><span class="card-title">Rentabilidad por Socio Vendedor</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Socio</th><th>Colocados</th><th>Activos</th><th>Mora</th><th>Pagados</th><th>Monto Total</th><th>Ganancia 60%</th><th>% Mora</th><th>% Recuper.</th></tr></thead>
+        <tbody>${r.reporte.map(v=>`<tr>
+          <td><strong>${v.nombre}</strong></td>
+          <td class="mono">${v.total_prestamos}</td>
+          <td class="mono" style="color:var(--green)">${v.prestamos_activos}</td>
+          <td class="mono" style="color:var(--red)">${v.prestamos_mora}</td>
+          <td class="mono" style="color:var(--blue)">${v.prestamos_pagados}</td>
+          <td class="mono">${fmt(v.monto_total_colocado)}</td>
+          <td class="mono" style="color:var(--gold)">${fmt(v.ganancia_vendedor_60pct)}</td>
+          <td><span class="badge ${v.tasa_mora_pct>10?'b-red':v.tasa_mora_pct>5?'b-amber':'b-green'}">${v.tasa_mora_pct}%</span></td>
+          <td><span class="badge ${v.tasa_recuperacion_pct>80?'b-green':v.tasa_recuperacion_pct>50?'b-amber':'b-red'}">${v.tasa_recuperacion_pct}%</span></td>
+        </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+  } catch(e) { rr.innerHTML = alert2(e.message,'danger'); }
+}
+
+// ── ACTUALIZAR REPORTES para incluir nuevas opciones ─
+// Override de loadReportes para agregar las nuevas opciones
+async function loadReportes() {
+  page('reportes').innerHTML = `
+  <div class="page-head"><div><div class="page-title">Reportes</div><div class="page-sub">Análisis y resúmenes del sistema</div></div></div>
+  <div class="g3">
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repSocios()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">👥</div><div class="card-title" style="margin-bottom:3px">Balance por Socio</div><div style="color:var(--text3);font-size:.78rem">Estado financiero individual</div></div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repCartera()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">💳</div><div class="card-title" style="margin-bottom:3px">Cartera de Préstamos</div><div style="color:var(--text3);font-size:.78rem">Estado actual por tipo y status</div></div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="repMora()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">⚠️</div><div class="card-title" style="margin-bottom:3px">Reporte de Mora</div><div style="color:var(--text3);font-size:.78rem">Cuotas vencidas y penalidades</div></div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="loadReportePeriodo()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">📅</div><div class="card-title" style="margin-bottom:3px">Reporte por Período</div><div style="color:var(--text3);font-size:.78rem">Actividad en rango de fechas</div></div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="loadReporteVendedor()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">💼</div><div class="card-title" style="margin-bottom:3px">Rentabilidad Vendedores</div><div style="color:var(--text3);font-size:.78rem">Ganancia y performance por socio</div></div>
+    </div>
+    <div class="card" style="cursor:pointer;transition:transform var(--t1)" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" onclick="loadResumenEjecutivo()">
+      <div class="card-body" style="text-align:center;padding:26px"><div style="font-size:2rem;margin-bottom:8px">📊</div><div class="card-title" style="margin-bottom:3px">Resumen Ejecutivo</div><div style="color:var(--text3);font-size:.78rem">KPIs, ROI y patrimonio estimado</div></div>
+    </div>
+  </div>
+  <div id="rep-result" style="margin-top:16px"></div>`;
+}
+
+// ── BOTÓN USUARIOS en Config ──────────────────────
+// Override de loadConfig para agregar botón de usuarios
+const _loadConfigOrig = loadConfig;
+async function loadConfig() {
+  await _loadConfigOrig();
+  // Agregar botón de gestión de usuarios al final
+  const el = page('config');
+  const lastDiv = el.querySelector('[style*="margin-top:16px"]');
+  if (lastDiv) {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-secondary';
+    btn.innerHTML = '👥 Gestión de Usuarios';
+    btn.onclick = loadUsuarios;
+    btn.style.marginLeft = '8px';
+    lastDiv.appendChild(btn);
+  }
+}
+
+// ══════════════════════════════════════════════════
+// ARRANQUE
+// ══════════════════════════════════════════════════
+boot();
+</script>
+</body>
+</html>
