@@ -1001,12 +1001,15 @@ async function apiCall(action, data = {}, token = null, safe = false) {
     return { success: false, error: 'Sin URL' };
   }
   try {
+    // text/plain evita preflight CORS — Google Apps Script no admite OPTIONS
     const res = await fetch(ST.api, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, data, token: token || ST.token })
     });
-    return await res.json();
+    const txt = await res.text();
+    try { return JSON.parse(txt); }
+    catch(_) { return { success:false, error:'Respuesta inválida: ' + txt.substring(0,120) }; }
   } catch(e) {
     if (!safe) throw e;
     return { success: false, error: e.message };
